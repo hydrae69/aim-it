@@ -1,9 +1,16 @@
 import { useState } from "react";
 import { ArrowRight, Check, Target, Scale, Calendar, Dumbbell, Flame, Zap } from "lucide-react";
 import { T, APP, G, MUTED2, TEXT, today } from "../constants";
+import { apiJson } from "../lib/api";
+import { queryClient } from "../lib/queryClient";
 
 export function Onboard({ onDone }: { onDone: (form: any) => void }) {
   const [step, setStep] = useState(0);
+  const [loginMode, setLoginMode] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authErr, setAuthErr] = useState<string | null>(null);
+  const [authLoading, setAuthLoading] = useState(false);
   const [form, setForm] = useState({ name: "", age: "", weight: "", height: "", gender: "male", activityLevel: "moderate", goal: "lose" });
   const sf = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
   const goals = [
@@ -45,17 +52,73 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
           Weight loss, muscle gain, or staying fit — all in one app. Just ₹10 a day.
         </p>
       </div>
-      <label style={T.label}>Your name</label>
-      <input
-        data-testid="input-name"
-        style={T.input}
-        placeholder="Enter your name"
-        value={form.name}
-        onChange={(e) => sf("name", e.target.value)}
-      />
-      <PrimaryButton testid="button-onboard-next-0" disabled={!form.name.trim()} onClick={() => form.name.trim() && setStep(1)}>
-        Get started
-      </PrimaryButton>
+      {loginMode ? (
+        <div>
+          <label style={T.label}>Email</label>
+          <input
+            type="email"
+            style={{ ...T.input, marginBottom: 12 }}
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <label style={T.label}>Password</label>
+          <input
+            type="password"
+            style={T.input}
+            placeholder="Your password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {authErr && <div style={{ color: "var(--fb-danger)", fontSize: 12.5, marginTop: 8 }}>{authErr}</div>}
+          <PrimaryButton
+            testid="button-login-submit"
+            disabled={authLoading || !email.trim() || password.length < 6}
+            onClick={async () => {
+              setAuthLoading(true);
+              setAuthErr(null);
+              try {
+                await apiJson("POST", "/api/auth/login", { email: email.trim(), password });
+                await queryClient.invalidateQueries();
+              } catch (e: any) {
+                setAuthErr(String(e?.message || "Invalid email or password").replace(/^\d+:\s*/, ""));
+              } finally {
+                setAuthLoading(false);
+              }
+            }}
+          >
+            {authLoading ? "Logging in..." : "Log in"}
+          </PrimaryButton>
+          <button
+            type="button"
+            onClick={() => { setLoginMode(false); setAuthErr(null); }}
+            style={{ width: "100%", marginTop: 12, background: "none", border: "none", color: "var(--fb-primary)", fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+          >
+            New to FitBharat? Create profile
+          </button>
+        </div>
+      ) : (
+        <div>
+          <label style={T.label}>Your name</label>
+          <input
+            data-testid="input-name"
+            style={T.input}
+            placeholder="Enter your name"
+            value={form.name}
+            onChange={(e) => sf("name", e.target.value)}
+          />
+          <PrimaryButton testid="button-onboard-next-0" disabled={!form.name.trim()} onClick={() => form.name.trim() && setStep(1)}>
+            Get started
+          </PrimaryButton>
+          <button
+            type="button"
+            onClick={() => { setLoginMode(true); setAuthErr(null); }}
+            style={{ width: "100%", marginTop: 12, background: "none", border: "none", color: "var(--fb-primary)", fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+          >
+            Already have an account? Log in
+          </button>
+        </div>
+      )}
     </div>,
 
     <div key="s1" className="fb-fade-up">

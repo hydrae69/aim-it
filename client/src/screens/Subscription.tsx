@@ -83,6 +83,18 @@ export function SubScreen({ name, onSubscribed }: { name: string; onSubscribed: 
     }
   };
 
+  const startTrial = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const sub: any = await apiJson("POST", "/api/subscription/trial");
+      onSubscribed(sub);
+    } catch (e: any) {
+      setError(String(e?.message || "Could not start trial").replace(/^\d+:\s*/, ""));
+      setLoading(false);
+    }
+  };
+
   return (
     <div style={{ background: "var(--fb-bg)", minHeight: "100vh", color: "var(--fb-text)", maxWidth: 480, margin: "0 auto" }}>
       {/* Clean brand header */}
@@ -142,7 +154,19 @@ export function SubScreen({ name, onSubscribed }: { name: string; onSubscribed: 
             { id: "monthly", label: "Monthly", price: "₹300", sub: "per month", badge: "BEST VALUE", extra: "Just ₹10/day" },
           ] as { id: "daily" | "monthly"; label: string; price: string; sub: string; badge?: string; extra: string }[]).map((p) => {
             const isSel = sel === p.id;
-            return (
+            const startTrial = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const sub: any = await apiJson("POST", "/api/subscription/trial");
+      onSubscribed(sub);
+    } catch (e: any) {
+      setError(String(e?.message || "Could not start trial").replace(/^\d+:\s*/, ""));
+      setLoading(false);
+    }
+  };
+
+  return (
               <div
                 key={p.id}
                 data-testid={`plan-${p.id}`}
@@ -256,12 +280,20 @@ export function SubScreen({ name, onSubscribed }: { name: string; onSubscribed: 
         )}
 
         <button
+          data-testid="button-free-trial"
+          style={{ ...T.btn, padding: "15px 24px", fontSize: 15, opacity: loading ? 0.6 : 1, marginBottom: 10 }}
+          onClick={startTrial}
+          disabled={loading}
+        >
+          {loading ? "Starting…" : "Start 2-Day Free Trial (₹0)"}
+        </button>
+        <button
           data-testid="button-subscribe"
-          style={{ ...T.btn, padding: "16px 24px", fontSize: 16, opacity: loading ? 0.6 : 1, marginBottom: 12 }}
+          style={{ ...T.btn, background: "var(--fb-card)", color: "var(--fb-primary)", border: "1.5px solid var(--fb-primary)", padding: "14px 24px", fontSize: 15, opacity: loading ? 0.6 : 1, marginBottom: 12 }}
           onClick={go}
           disabled={loading}
         >
-          {loading ? "Processing…" : sel === "daily" ? "Continue — ₹10 / day" : "Continue — ₹300 / month"}
+          {loading ? "Processing…" : sel === "daily" ? "Pay ₹10 / day" : "Pay ₹300 / month"}
         </button>
         <div
           style={{

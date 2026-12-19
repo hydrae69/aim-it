@@ -1,10 +1,19 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { calcNutritionTargets } from "@shared/nutrition";
 import { T, G, CARD, C2, MUTED, MUTED2, BLUE, ORANGE, RED, calcBMI, bmiInfo, today } from "../constants";
+import { apiJson } from "../lib/api";
+import { queryClient } from "../lib/queryClient";
 
 export function Profile({ profile, setProfile, log, subscription, setScreen }: any) {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<any>({ ...profile });
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPass, setAuthPass] = useState("");
+  const [authErr, setAuthErr] = useState<string | null>(null);
+  const [authMsg, setAuthMsg] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const { data: authMe } = useQuery<{ authenticated: boolean; email: string | null }>({ queryKey: ["/api/auth/me"] });
   const w = parseFloat(editing ? form.weight : profile.weight) || 70;
   const h = parseFloat(editing ? form.height : profile.height) || 170;
   const bmiVal = calcBMI(w, h);
@@ -38,7 +47,7 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
         <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "var(--fb-primary-soft)", border: "1px solid var(--fb-border)", borderRadius: 20, padding: "6px 14px" }}>
           <div style={{ width: 6, height: 6, background: G, borderRadius: "50%" }} />
           <span style={{ fontSize: 11, color: G, fontWeight: 700 }}>
-            {subscription?.plan === "daily" ? "Daily Plan · ₹10/day" : "Monthly Plan · ₹300/month"} — Active
+            {subscription?.plan === "trial" ? "2-Day Free Trial" : subscription?.plan === "daily" ? "Daily Plan · ₹10/day" : "Monthly Plan · ₹300/month"} — Active
             {subscription?.expiresAt ? ` · Ends ${String(subscription.expiresAt).slice(0, 10)}` : ""}
           </span>
         </div>
@@ -113,7 +122,7 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
             ["Weight", profile.weight + " kg"],
             ["Height", profile.height + " cm"],
             ["Goal", profile.goal === "lose" ? "Lose Weight" : profile.goal === "gain" ? "Build Muscle" : "Stay Fit"],
-            ["Plan", subscription?.plan === "daily" ? "Daily · ₹10/day" : "Monthly · ₹300/month"],
+            ["Plan", subscription?.plan === "trial" ? "2-Day Free Trial" : subscription?.plan === "daily" ? "Daily · ₹10/day" : "Monthly · ₹300/month"],
             ["Total Workouts", log.length + " completed"],
             ["Member Since", profile.joinedAt || today()],
           ] as const).map(([l, v]) => (
@@ -124,6 +133,69 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
           ))}
         </div>
       )}
+
+      {/* Account & Cross-Device Login */}
+      <div style={{ background: CARD, border: "1px solid var(--fb-border)", borderRadius: 20, padding: 20, marginTop: 12, boxShadow: "var(--fb-shadow)" }}>
+        <div style={{ fontSize: 11, color: MUTED2, fontWeight: 700, letterSpacing: "0.06em", marginBottom: 10 }}>ACCOUNT & SYNC</div>
+        {authMe?.authenticated ? (
+          <div>
+            <div style={{ fontSize: 13.5, color: "var(--fb-text)", marginBottom: 12 }}>
+              Signed in as <strong>{authMe.email}</strong>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                await apiJson("POST", "/api/auth/logout");
+                await queryClient.invalidateQueries();
+              }}
+              style={{ ...T.ghost, borderColor: "var(--fb-border)", color: "var(--fb-danger)" }}
+            >
+              Log out
+            </button>
+          </div>
+        ) : (
+          <div>
+            <div style={{ fontSize: 12.5, color: MUTED2, lineHeight: 1.5, marginBottom: 12 }}>
+              Save your profile with Email & Password so you can log in from any phone or laptop without losing your progress.
+            </div>
+            <input
+              type="email"
+              placeholder="Email (e.g. you@example.com)"
+              value={authEmail}
+              onChange={(e) => setAuthEmail(e.target.value)}
+              style={{ ...T.input, marginBottom: 8 }}
+            />
+            <input
+              type="password"
+              placeholder="Password (min 6 characters)"
+              value={authPass}
+              onChange={(e) => setAuthPass(e.target.value)}
+              style={{ ...T.input, marginBottom: 10 }}
+            />
+            {authErr && <div style={{ color: RED, fontSize: 12, marginBottom: 8 }}>{authErr}</div>}
+            {authMsg && <div style={{ color: G, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>{authMsg}</div>}
+            <button
+              type="button"
+              disabled={authBusy || !authEmail.trim() || authPass.length < 6}
+              onClick={async () => {
+                setAuthBusy(true); setAuthErr(null); setAuthMsg(null);
+                try {
+                  await apiJson("POST", "/api/auth/signup", { email: authEmail.trim(), password: authPass });
+                  setAuthMsg("Account saved! You can now log in from any device.");
+                  await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+                } catch (e: any) {
+                  setAuthErr(String(e?.message || "Could not save account").replace(/^\d+:\s*/, ""));
+                } finally {
+                  setAuthBusy(false);
+                }
+              }}
+              style={{ ...T.btn, opacity: (authBusy || !authEmail.trim() || authPass.length < 6) ? 0.6 : 1 }}
+            >
+              {authBusy ? "Saving…" : "Save Account"}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
