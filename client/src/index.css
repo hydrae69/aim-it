@@ -1,0 +1,184 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================
+   FitBharat Pro — Warm Ivory, Forest Emerald & Saffron
+   Distinctive consumer health brand system (light default + matte slate dark).
+   ========================================================= */
+
+:root {
+  /* shadcn HSL tokens (light) */
+  --background: 45 22% 96%;
+  --foreground: 220 26% 14%;
+  --border: 40 16% 90%;
+  --card: 0 0% 100%;
+  --card-foreground: 220 26% 14%;
+  --card-border: 40 16% 90%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 26% 14%;
+  --primary: 160 84% 30%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 21 90% 48%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 40 16% 93%;
+  --muted-foreground: 215 16% 45%;
+  --accent: 156 60% 95%;
+  --accent-foreground: 160 84% 24%;
+  --destructive: 4 82% 58%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 40 16% 88%;
+  --ring: 160 84% 30%;
+  --chart-1: 160 84% 30%;
+  --chart-2: 21 90% 48%;
+  --chart-3: 262 72% 54%;
+  --chart-4: 38 92% 48%;
+  --chart-5: 330 76% 56%;
+
+  --radius: 1rem;
+
+  /* FitBharat custom tokens — light (Crisp Daylight Pro) */
+  --fb-bg: #F7F6F2;
+  --fb-bg-soft: #EFECE5;
+  --fb-card: #FFFFFF;
+  --fb-card-soft: #F3F1EB;
+  --fb-border: #E8E5DC;
+  --fb-border-strong: #D6D1C6;
+  --fb-text: #141923;
+  --fb-text-2: #434C5E;
+  --fb-muted: #647084;
+  --fb-muted-2: #8C96A6;
+  --fb-primary: #059669;
+  --fb-primary-dark: #047857;
+  --fb-primary-soft: #E6F6EF;
+  --fb-secondary: #EA580C;
+  --fb-secondary-soft: #FFF1E8;
+  --fb-success: #059669;
+  --fb-warn: #D97706;
+  --fb-danger: #E11D48;
+  --fb-info: #0284C7;
+  --fb-protein: #6D28D9;
+  --fb-carbs: #D97706;
+  --fb-fat: #DB2777;
+  --fb-shadow-sm: 0 1px 2px rgba(20, 25, 35, 0.04);
+  --fb-shadow: 0 1px 3px rgba(20, 25, 35, 0.05), 0 6px 16px rgba(20, 25, 35, 0.04);
+  --fb-shadow-lg: 0 6px 20px rgba(20, 25, 35, 0.07), 0 12px 32px rgba(20, 25, 35, 0.05);
+  --fb-shadow-primary: 0 6px 18px rgba(5, 150, 105, 0.22);
+  --fb-shadow-secondary: 0 6px 18px rgba(234, 88, 12, 0.20);
+
+  --font-sans: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.dark {
+  --background: 40 6% 8%;
+  --foreground: 40 14% 94%;
+  --border: 40 6% 18%;
+  --card: 40 6% 11%;
+  --card-foreground: 40 14% 94%;
+  --card-border: 40 6% 18%;
+  --popover: 40 6% 11%;
+  --popover-foreground: 40 14% 94%;
+  --primary: 152 55% 42%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 24 85% 55%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 40 6% 16%;
+  --muted-foreground: 40 8% 62%;
+  --accent: 152 35% 15%;
+  --accent-foreground: 152 55% 72%;
+  --destructive: 0 72% 58%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 40 6% 20%;
+  --ring: 152 55% 42%;
+  --chart-1: 152 55% 42%;
+  --chart-2: 24 85% 55%;
+  --chart-3: 250 50% 66%;
+  --chart-4: 38 80% 56%;
+  --chart-5: 340 65% 64%;
+
+  /* FitBharat custom tokens — dark (Neutral Graphite, zero neon glow) */
+  --fb-bg: #121211;
+  --fb-bg-soft: #181816;
+  --fb-card: #1B1B19;
+  --fb-card-soft: #232320;
+  --fb-border: #2B2B27;
+  --fb-border-strong: #3A3A35;
+  --fb-text: #F4F3EF;
+  --fb-text-2: #D2D0C8;
+  --fb-muted: #9A988F;
+  --fb-muted-2: #6E6C64;
+  --fb-primary: #22A06B;
+  --fb-primary-dark: #1B8558;
+  --fb-primary-soft: rgba(34, 160, 107, 0.14);
+  --fb-secondary: #E67E22;
+  --fb-secondary-soft: rgba(230, 126, 34, 0.14);
+  --fb-success: #22A06B;
+  --fb-warn: #EAB308;
+  --fb-danger: #E5534B;
+  --fb-info: #3898EC;
+  --fb-protein: #8E7CC3;
+  --fb-carbs: #D99B26;
+  --fb-fat: #D66D8E;
+  --fb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --fb-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --fb-shadow-lg: 0 8px 20px rgba(0, 0, 0, 0.45);
+  --fb-shadow-primary: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --fb-shadow-secondary: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+@layer base {
+  * { border-color: hsl(var(--border)); }
+  html, body, #root {
+    background: var(--fb-bg);
+    color: var(--fb-text);
+  }
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv11", "ss01";
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+  * { box-sizing: border-box; }
+  button, input, textarea, select { font-family: inherit; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+}
+
+/* tabular numerals for stat cards */
+.fb-num { font-feature-settings: "tnum"; font-variant-numeric: tabular-nums; }
+
+/* animations */
+@keyframes fb-bounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+@keyframes fb-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fb-ring-fill {
+  from { stroke-dashoffset: var(--fb-ring-len, 300); }
+  to { stroke-dashoffset: var(--fb-ring-offset, 0); }
+}
+.fb-ring-anim { animation: fb-ring-fill 700ms cubic-bezier(.22,.61,.36,1) both; }
+.fb-fade-up { animation: fb-fade-up 380ms cubic-bezier(.22,.61,.36,1) both; }
+
+/* legacy elevate utilities kept for shadcn components */
+@layer utilities {
+  input[type='search']::-webkit-search-cancel-button { @apply hidden; }
+  [contenteditable][data-placeholder]:empty::before {
+    content: attr(data-placeholder);
+    color: hsl(var(--muted-foreground));
+    pointer-events: none;
+  }
+  .no-default-hover-elevate {}
+  .no-default-active-elevate {}
+  .hover-elevate, .active-elevate, .hover-elevate-2, .active-elevate-2 { position: relative; }
+  .hover-elevate:hover { background-color: hsl(var(--muted)); }
+}

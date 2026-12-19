@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <rect width="128" height="128" rx="30" fill="#059669"/>
+  <!-- Stylized geometric F -->
+  <path d="M28 34H62V45H40V59H58V70H40V94H28V34Z" fill="#FFFFFF"/>
+  <!-- Stylized geometric B -->
+  <path d="M68 34H88C97.5 34 103 39.2 103 47.5C103 53.2 99.8 57.5 94.8 59.4C100.8 61.3 104.5 66 104.5 72.5C104.5 81.8 98.2 87.5 88.2 87.5H68V34ZM80 44.5V55.2H87C90.8 55.2 92.8 53.2 92.8 49.8C92.8 46.5 90.8 44.5 87 44.5H80ZM80 65.2V77H87.8C92 77 94.2 74.8 94.2 71.1C94.2 67.4 92 65.2 87.8 65.2H80Z" fill="#FFFFFF"/>
+  <!-- Warm Saffron upward pulse bar -->
+  <path d="M68 94L81 83L89 89L104 76" stroke="#EA580C" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

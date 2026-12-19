@@ -1,0 +1,359 @@
+import {
+  profile, subscription, weightEntries, stepEntries, workoutLog, dietEntries, waterEntries, bodyMeasurements, customPlans, workoutSets,
+} from "@shared/schema";
+import type {
+  Profile, InsertProfile, Subscription, InsertSubscription,
+  WeightEntry, InsertWeightEntry, StepEntry,
+  WorkoutLog, InsertWorkoutLog, DietEntry, InsertDietEntry,
+  WaterEntry, BodyMeasurement, InsertBodyMeasurement,
+  CustomPlan, InsertCustomPlan, WorkoutSet, InsertWorkoutSet,
+} from "@shared/schema";
+import { eq, and, desc } from "drizzle-orm";
+import { createPgStorage } from "./pgStorage";
+
+export type StorageBackend = ReturnType<typeof createPgStorage>;
+
+async function createSqliteStorage(): Promise<StorageBackend> {
+  const [{ drizzle }, { default: Database }] = await Promise.all([
+    import("drizzle-orm/better-sqlite3"),
+    import("better-sqlite3"),
+  ]);
+
+  const sqlite = new Database("data.db");
+  sqlite.pragma("journal_mode = WAL");
+
+  sqlite.exec(`
+    CREATE TABLE IF NOT EXISTS profile (
+      user_id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      age INTEGER NOT NULL,
+      weight REAL NOT NULL,
+      height REAL NOT NULL,
+      goal TEXT NOT NULL,
+      gender TEXT NOT NULL DEFAULT 'male',
+      activity_level TEXT NOT NULL DEFAULT 'moderate',
+      joined_at TEXT NOT NULL,
+      streak INTEGER NOT NULL DEFAULT 0,
+      workouts INTEGER NOT NULL DEFAULT 0,
+      step_goal INTEGER NOT NULL DEFAULT 10000
+    );
+    CREATE TABLE IF NOT EXISTS subscription (
+      user_id TEXT PRIMARY KEY,
+      plan TEXT NOT NULL,
+      started_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      razorpay_payment_id TEXT
+    );
+    CREATE TABLE IF NOT EXISTS weight_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL DEFAULT 'default',
+      date TEXT NOT NULL,
+      weight_kg REAL NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS step_entries (
+      user_id TEXT NOT NULL DEFAULT 'default',
+      date TEXT NOT NULL,
+      steps INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, date)
+    );
+    CREATE TABLE IF NOT EXISTS workout_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL DEFAULT 'default',
+      date TEXT NOT NULL,
+      plan_id TEXT NOT NULL,
+      plan_name TEXT NOT NULL,
+      timestamp INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS diet_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL DEFAULT 'default',
+      date TEXT NOT NULL,
+      name TEXT NOT NULL,
+      emoji TEXT NOT NULL,
+      grams REAL NOT NULL,
+      meal TEXT NOT NULL,
+      cal REAL NOT NULL,
+      protein REAL NOT NULL,
+      carbs REAL NOT NULL,
+      fat REAL NOT NULL,
+      time TEXT
+    );
+    CREATE TABLE IF NOT EXISTS water_entries (
+      user_id TEXT NOT NULL DEFAULT 'default',
+      date TEXT NOT NULL,
+      glasses INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, date)
+    );
+    CREATE TABLE IF NOT EXISTS body_measurements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL DEFAULT 'default',
+      date TEXT NOT NULL,
+      waist REAL,
+      chest REAL,
+      arms REAL
+    );
+    CREATE TABLE IF NOT EXISTS custom_plans (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      emoji TEXT NOT NULL DEFAULT '🏋️',
+      exercises TEXT NOT NULL,
+      analysis TEXT,
+      duration INTEGER NOT NULL DEFAULT 30,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS workout_sets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL DEFAULT 'default',
+      date TEXT NOT NULL,
+      exercise_name TEXT NOT NULL,
+      set_number INTEGER NOT NULL,
+      weight_kg REAL NOT NULL DEFAULT 0,
+      reps INTEGER NOT NULL DEFAULT 0,
+      timestamp INTEGER NOT NULL
+    );
+  `);
+
+  function ensureUserIdColumn(table: string) {
+    const cols: any[] = sqlite.prepare(`PRAGMA table_info(${table})`).all() as any[];
+    if (!cols.some((c) => c.name === "user_id")) {
+      sqlite.exec(`ALTER TABLE ${table} ADD COLUMN user_id TEXT NOT NULL DEFAULT 'default'`);
+    }
+  }
+  ["weight_entries", "step_entries", "workout_log", "diet_entries", "water_entries", "body_measurements"].forEach(ensureUserIdColumn);
+
+  const profCols: any[] = sqlite.prepare(`PRAGMA table_info(profile)`).all() as any[];
+  if (!profCols.some((c) => c.name === "gender")) {
+    sqlite.exec(`ALTER TABLE profile ADD COLUMN gender TEXT NOT NULL DEFAULT 'male'`);
+  }
+  if (!profCols.some((c) => c.name === "activity_level")) {
+    sqlite.exec(`ALTER TABLE profile ADD COLUMN activity_level TEXT NOT NULL DEFAULT 'moderate'`);
+  }
+
+  const db = drizzle(sqlite);
+
+  const api: StorageBackend = {
+    async computeActiveStreak(userId: string): Promise<number> {
+      const activeDates = new Set<string>();
+      for (const r of db.select({ d: workoutLog.date }).from(workoutLog).where(eq(workoutLog.userId, userId)).all()) activeDates.add(r.d);
+      for (const r of db.select({ d: dietEntries.date }).from(dietEntries).where(eq(dietEntries.userId, userId)).all()) activeDates.add(r.d);
+      for (const r of db.select({ d: stepEntries.date, s: stepEntries.steps }).from(stepEntries).where(eq(stepEntries.userId, userId)).all()) {
+        if ((r.s || 0) > 0) activeDates.add(r.d);
+      }
+      for (const r of db.select({ d: waterEntries.date, g: waterEntries.glasses }).from(waterEntries).where(eq(waterEntries.userId, userId)).all()) {
+        if ((r.g || 0) > 0) activeDates.add(r.d);
+      }
+      for (const r of db.select({ d: weightEntries.date }).from(weightEntries).where(eq(weightEntries.userId, userId)).all()) activeDates.add(r.d);
+      const prof = db.select().from(profile).where(eq(profile.userId, userId)).get();
+      if (prof?.joinedAt) activeDates.add(prof.joinedAt);
+      if (activeDates.size === 0) return 0;
+
+      const toIso = (dt: Date) => dt.toISOString().split("T")[0];
+      const cursor = new Date();
+      if (!activeDates.has(toIso(cursor))) {
+        cursor.setDate(cursor.getDate() - 1);
+        if (!activeDates.has(toIso(cursor))) return 0;
+      }
+      let streak = 0;
+      while (activeDates.has(toIso(cursor))) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      return streak;
+    },
+
+    async getProfile(userId: string): Promise<Profile | undefined> {
+      const p = db.select().from(profile).where(eq(profile.userId, userId)).get();
+      if (!p) return undefined;
+      const computed = await api.computeActiveStreak(userId);
+      if (computed > (p.streak || 0)) {
+        db.update(profile).set({ streak: computed }).where(eq(profile.userId, userId)).run();
+        return { ...p, streak: computed };
+      }
+      return p;
+    },
+
+    async upsertProfile(userId: string, p: Omit<InsertProfile, "userId">): Promise<Profile> {
+      const existing = db.select().from(profile).where(eq(profile.userId, userId)).get();
+      if (existing) {
+        db.update(profile).set(p as any).where(eq(profile.userId, userId)).run();
+      } else {
+        db.insert(profile).values({ ...p, userId } as InsertProfile).run();
+      }
+      return (await api.getProfile(userId))!;
+    },
+
+    async getSubscription(userId: string): Promise<Subscription | undefined> {
+      return db.select().from(subscription).where(eq(subscription.userId, userId)).get();
+    },
+
+    async upsertSubscription(userId: string, s: Omit<InsertSubscription, "userId">): Promise<Subscription> {
+      const existing = await api.getSubscription(userId);
+      if (existing) {
+        db.update(subscription).set(s).where(eq(subscription.userId, userId)).run();
+      } else {
+        db.insert(subscription).values({ ...s, userId }).run();
+      }
+      return (await api.getSubscription(userId))!;
+    },
+
+    async getWeightEntries(userId: string): Promise<WeightEntry[]> {
+      return db.select().from(weightEntries).where(eq(weightEntries.userId, userId)).orderBy(weightEntries.date).all();
+    },
+
+    async addWeightEntry(userId: string, w: Omit<InsertWeightEntry, "userId">): Promise<WeightEntry> {
+      return db.insert(weightEntries).values({ ...w, userId } as InsertWeightEntry).returning().get();
+    },
+
+    async deleteWeightEntry(userId: string, id: number): Promise<void> {
+      db.delete(weightEntries).where(and(eq(weightEntries.id, id), eq(weightEntries.userId, userId))).run();
+    },
+
+    async getStepEntries(userId: string): Promise<StepEntry[]> {
+      return db.select().from(stepEntries).where(eq(stepEntries.userId, userId)).orderBy(stepEntries.date).all();
+    },
+
+    async getStepEntry(userId: string, date: string): Promise<StepEntry | undefined> {
+      return db.select().from(stepEntries).where(and(eq(stepEntries.userId, userId), eq(stepEntries.date, date))).get();
+    },
+
+    async upsertStepEntry(userId: string, date: string, steps: number): Promise<StepEntry> {
+      const existing = await api.getStepEntry(userId, date);
+      if (existing) {
+        db.update(stepEntries).set({ steps }).where(and(eq(stepEntries.userId, userId), eq(stepEntries.date, date))).run();
+      } else {
+        db.insert(stepEntries).values({ userId, date, steps }).run();
+      }
+      return (await api.getStepEntry(userId, date))!;
+    },
+
+    async getWorkoutLog(userId: string): Promise<WorkoutLog[]> {
+      return db.select().from(workoutLog).where(eq(workoutLog.userId, userId)).orderBy(desc(workoutLog.timestamp)).all();
+    },
+
+    async addWorkoutLog(userId: string, w: Omit<InsertWorkoutLog, "userId">): Promise<WorkoutLog> {
+      return db.insert(workoutLog).values({ ...w, userId } as InsertWorkoutLog).returning().get();
+    },
+
+    async getDietEntriesForDate(userId: string, date: string): Promise<DietEntry[]> {
+      return db.select().from(dietEntries).where(and(eq(dietEntries.userId, userId), eq(dietEntries.date, date))).all();
+    },
+
+    async addDietEntry(userId: string, d: Omit<InsertDietEntry, "userId">): Promise<DietEntry> {
+      return db.insert(dietEntries).values({ ...d, userId } as InsertDietEntry).returning().get();
+    },
+
+    async deleteDietEntry(userId: string, id: number): Promise<void> {
+      db.delete(dietEntries).where(and(eq(dietEntries.id, id), eq(dietEntries.userId, userId))).run();
+    },
+
+    async getWaterForDate(userId: string, date: string): Promise<WaterEntry | undefined> {
+      return db.select().from(waterEntries).where(and(eq(waterEntries.userId, userId), eq(waterEntries.date, date))).get();
+    },
+
+    async upsertWater(userId: string, date: string, glasses: number): Promise<WaterEntry> {
+      const existing = await api.getWaterForDate(userId, date);
+      if (existing) {
+        db.update(waterEntries).set({ glasses }).where(and(eq(waterEntries.userId, userId), eq(waterEntries.date, date))).run();
+      } else {
+        db.insert(waterEntries).values({ userId, date, glasses }).run();
+      }
+      return (await api.getWaterForDate(userId, date))!;
+    },
+
+    async getCustomPlans(userId: string): Promise<CustomPlan[]> {
+      return db.select().from(customPlans).where(eq(customPlans.userId, userId)).orderBy(desc(customPlans.createdAt)).all();
+    },
+
+    async getCustomPlan(userId: string, id: number): Promise<CustomPlan | undefined> {
+      return db.select().from(customPlans).where(and(eq(customPlans.userId, userId), eq(customPlans.id, id))).get();
+    },
+
+    async addCustomPlan(userId: string, p: Omit<InsertCustomPlan, "userId">): Promise<CustomPlan> {
+      return db.insert(customPlans).values({ ...p, userId } as InsertCustomPlan).returning().get();
+    },
+
+    async deleteCustomPlan(userId: string, id: number): Promise<void> {
+      db.delete(customPlans).where(and(eq(customPlans.id, id), eq(customPlans.userId, userId))).run();
+    },
+
+    async getBodyMeasurements(userId: string): Promise<BodyMeasurement[]> {
+      return db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, userId)).orderBy(bodyMeasurements.date).all();
+    },
+
+    async addBodyMeasurement(userId: string, b: Omit<InsertBodyMeasurement, "userId">): Promise<BodyMeasurement> {
+      return db.insert(bodyMeasurements).values({ ...b, userId } as InsertBodyMeasurement).returning().get();
+    },
+
+    async getWorkoutSets(userId: string): Promise<WorkoutSet[]> {
+      return db.select().from(workoutSets).where(eq(workoutSets.userId, userId)).orderBy(desc(workoutSets.timestamp)).all();
+    },
+
+    async addWorkoutSet(userId: string, s: Omit<InsertWorkoutSet, "userId">): Promise<{ saved: WorkoutSet; isNewPR: boolean; prevBestKg: number }> {
+      const weightKg = s.weightKg ?? 0;
+      const reps = s.reps ?? 0;
+      const existing = db.select().from(workoutSets)
+        .where(and(eq(workoutSets.userId, userId), eq(workoutSets.exerciseName, s.exerciseName)))
+        .all();
+      const prevBestKg = existing.reduce((max, row) => Math.max(max, row.weightKg || 0), 0);
+      const prevBestReps = existing.reduce((max, row) => (row.weightKg === prevBestKg ? Math.max(max, row.reps || 0) : max), 0);
+      const isNewPR = (weightKg > 0 && weightKg > prevBestKg) || (weightKg === prevBestKg && reps > prevBestReps && reps > 0);
+      const saved = db.insert(workoutSets).values({ ...s, weightKg, reps, userId } as InsertWorkoutSet).returning().get();
+      return { saved, isNewPR, prevBestKg };
+    },
+
+    async getExercisePRs(userId: string): Promise<Record<string, { weightKg: number; reps: number; date: string }>> {
+      const rows = await api.getWorkoutSets(userId);
+      const prs: Record<string, { weightKg: number; reps: number; date: string }> = {};
+      for (const r of rows) {
+        const key = r.exerciseName.toLowerCase();
+        const cur = prs[key];
+        if (!cur || r.weightKg > cur.weightKg || (r.weightKg === cur.weightKg && r.reps > cur.reps)) {
+          prs[key] = { weightKg: r.weightKg, reps: r.reps, date: r.date };
+        }
+      }
+      return prs;
+    },
+  };
+
+  return api;
+}
+
+let backendPromise: Promise<StorageBackend> | null = null;
+function getBackend(): Promise<StorageBackend> {
+  if (!backendPromise) {
+    const dbUrl = process.env.DATABASE_URL?.trim();
+    backendPromise = dbUrl ? Promise.resolve(createPgStorage(dbUrl)) : createSqliteStorage();
+  }
+  return backendPromise;
+}
+
+export const storage: StorageBackend = {
+  computeActiveStreak: async (userId) => (await getBackend()).computeActiveStreak(userId),
+  getProfile: async (userId) => (await getBackend()).getProfile(userId),
+  upsertProfile: async (userId, p) => (await getBackend()).upsertProfile(userId, p),
+  getSubscription: async (userId) => (await getBackend()).getSubscription(userId),
+  upsertSubscription: async (userId, s) => (await getBackend()).upsertSubscription(userId, s),
+  getWeightEntries: async (userId) => (await getBackend()).getWeightEntries(userId),
+  addWeightEntry: async (userId, w) => (await getBackend()).addWeightEntry(userId, w),
+  deleteWeightEntry: async (userId, id) => (await getBackend()).deleteWeightEntry(userId, id),
+  getStepEntries: async (userId) => (await getBackend()).getStepEntries(userId),
+  getStepEntry: async (userId, date) => (await getBackend()).getStepEntry(userId, date),
+  upsertStepEntry: async (userId, date, steps) => (await getBackend()).upsertStepEntry(userId, date, steps),
+  getWorkoutLog: async (userId) => (await getBackend()).getWorkoutLog(userId),
+  addWorkoutLog: async (userId, w) => (await getBackend()).addWorkoutLog(userId, w),
+  getDietEntriesForDate: async (userId, date) => (await getBackend()).getDietEntriesForDate(userId, date),
+  addDietEntry: async (userId, d) => (await getBackend()).addDietEntry(userId, d),
+  deleteDietEntry: async (userId, id) => (await getBackend()).deleteDietEntry(userId, id),
+  getWaterForDate: async (userId, date) => (await getBackend()).getWaterForDate(userId, date),
+  upsertWater: async (userId, date, glasses) => (await getBackend()).upsertWater(userId, date, glasses),
+  getCustomPlans: async (userId) => (await getBackend()).getCustomPlans(userId),
+  getCustomPlan: async (userId, id) => (await getBackend()).getCustomPlan(userId, id),
+  addCustomPlan: async (userId, p) => (await getBackend()).addCustomPlan(userId, p),
+  deleteCustomPlan: async (userId, id) => (await getBackend()).deleteCustomPlan(userId, id),
+  getBodyMeasurements: async (userId) => (await getBackend()).getBodyMeasurements(userId),
+  addBodyMeasurement: async (userId, b) => (await getBackend()).addBodyMeasurement(userId, b),
+  getWorkoutSets: async (userId) => (await getBackend()).getWorkoutSets(userId),
+  addWorkoutSet: async (userId, s) => (await getBackend()).addWorkoutSet(userId, s),
+  getExercisePRs: async (userId) => (await getBackend()).getExercisePRs(userId),
+};
