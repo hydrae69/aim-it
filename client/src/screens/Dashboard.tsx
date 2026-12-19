@@ -6,6 +6,7 @@ import { apiJson } from "../lib/api";
 import { queryClient } from "../lib/queryClient";
 import { useTheme } from "../App";
 import { GoalTimelineFields } from "../components/GoalTimelineFields";
+import { NotificationPanel, NotificationToast, AppNotification } from "../components/NotificationPanel";
 import {
   T,
   G,
@@ -124,6 +125,173 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
   const todayStr = new Date().toISOString().split("T")[0];
   const workoutsToday = (log || []).filter((w: any) => w.date === todayStr).length;
 
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifStorageKey = `fb_notif_read_${todayStr}`;
+  const [readNotifIds, setReadNotifIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(notifStorageKey) || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const markNotifRead = (id: string) => {
+    setReadNotifIds((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      try { localStorage.setItem(notifStorageKey, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const notifications: AppNotification[] = (() => {
+    const list: AppNotification[] = [];
+    const loggedWeightToday = sortedW.some((w: any) => w.date === todayStr);
+    const prevW = sortedW.filter((w: any) => w.date < todayStr).slice(-1)[0];
+
+    if (!loggedWeightToday) {
+      if (prevW) {
+        const yesterdayDate = new Date();
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+        const yIso = yesterdayDate.toISOString().split("T")[0];
+        const whenLabel = prevW.date === yIso ? "Yesterday" : "Last check-in";
+        list.push({
+          id: "weight-checkin",
+          title: "Daily Weight Check-in",
+          body: `${whenLabel} you were ${prevW.weightKg} kg — what about today?`,
+          ctaLabel: "Log Today's Weight",
+          onAction: () => setScreen("progress"),
+          tone: "primary",
+          icon: "weight",
+        });
+      } else {
+        list.push({
+          id: "weight-checkin",
+          title: "Log Your Weight",
+          body: `You're currently listed at ${profile.weight} kg. Log today's weight to start tracking weekly progress.`,
+          ctaLabel: "Log Weight",
+          onAction: () => setScreen("progress"),
+          tone: "primary",
+          icon: "weight",
+        });
+      }
+    } else if (latestW && prevW) {
+      const diff = r1(latestW.weightKg - prevW.weightKg);
+      if (diff !== 0) {
+        list.push({
+          id: "weight-logged-today",
+          title: "Weight Updated",
+          body: `Today: ${latestW.weightKg} kg (${diff > 0 ? "+" : ""}${diff} kg vs last log). Your daily calories adapted automatically.`,
+          tone: "info",
+          icon: "weight",
+        });
+      }
+    }
+
+    if (totCal === 0) {
+      list.push({
+        id: "meal-reminder",
+        title: "No Meals Logged Yet",
+        body: "Snap a photo of your plate or log your first meal in 5 seconds.",
+        ctaLabel: "Log Food",
+        onAction: () => setScreen("diet"),
+        tone: "secondary",
+        icon: "diet",
+      });
+    } else if (totP < proteinTarget * 0.7) {
+      list.push({
+        id: "protein-reminder",
+        title: "Protein Check",
+        body: `You're at ${Math.round(totP)}g / ${proteinTarget}g protein today. Add eggs, paneer, chicken, or dal to stay on track.`,
+        ctaLabel: "Add Food",
+        onAction: () => setScreen("diet"),
+        tone: "warn",
+        icon: "diet",
+      });
+    }
+
+    if ((water || 0) < 6) {
+      list.push({
+        id: "water-reminder",
+        title: "Hydration Reminder",
+        body: `You've logged ${water || 0}/8 glasses of water today. Take a quick sip!`,
+        ctaLabel: "+1 Glass",
+        onAction: () => setWater((water || 0) + 1),
+        tone: "info",
+        icon: "water",
+      });
+    }
+
+    if (workoutsToday === 0 && suggested) {
+      list.push({
+        id: "workout-reminder",
+        title: "Today's Workout Split",
+        body: `${suggested.name} (${suggested.dur}) is lined up for today.`,
+        ctaLabel: "Start Workout",
+        onAction: () => setScreen("train"),
+        tone: "primary",
+        icon: "workout",
+      });
+    }
+
+    if ((steps || 0) < (stepGoal || 10000) * 0.5) {
+      list.push({
+        id: "steps-reminder",
+        title: "Keep Moving",
+        body: `${(steps || 0).toLocaleString()} / ${(stepGoal || 10000).toLocaleString()} steps today. A 15-min walk adds ~1,500 steps.`,
+        ctaLabel: "Update Steps",
+        onAction: () => setScreen("steps"),
+        tone: "secondary",
+        icon: "steps",
+      });
+    }
+
+    list.push({
+      id: "weekly-goal-info",
+      title: `Week ${currentWeek} of ${targetWeeks}`,
+      body: `Target: ${calTarget.toLocaleString()} kcal/day & ${proteinTarget}g protein toward ${targetWeight} kg.`,
+      tone: "primary",
+      icon: "goal",
+    });
+
+    if (streak > 0 && streak < 30) {
+      list.push({
+        id: "streak-milestone",
+        title: `${streak}-Day Streak`,
+        body: `${30 - streak} more days to unlock 1 free month of FitBharat Pro!`,
+        tone: "warn",
+        icon: "streak",
+      });
+    }
+
+    return list;
+  })();
+
+  const unreadCount = notifications.filter((n) => !readNotifIds.includes(n.id)).length;
+  const markAllNotifsRead = () => {
+    const allIds = notifications.map((n) => n.id);
+    setReadNotifIds(allIds);
+    try { localStorage.setItem(notifStorageKey, JSON.stringify(allIds)); } catch {}
+  };
+
+  const [activeToast, setActiveToast] = useState<AppNotification | null>(null);
+  useEffect(() => {
+    const top = notifications.find((n) => !readNotifIds.includes(n.id));
+    if (!top) return;
+    try {
+      const toastKey = `fb_toast_shown_${todayStr}`;
+      if (!localStorage.getItem(toastKey)) {
+        localStorage.setItem(toastKey, "1");
+        setActiveToast(top);
+      }
+      const osKey = `fb_os_notif_${todayStr}`;
+      if (typeof window !== "undefined" && "Notification" in window && window.Notification.permission === "granted" && !localStorage.getItem(osKey)) {
+        localStorage.setItem(osKey, "1");
+        new window.Notification(top.title, { body: top.body, icon: "/logo.svg" });
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const previewTarget = calcNutritionTargets({
     ...profile,
     targetWeight: Number(goalWeightInput) || targetWeight,
@@ -184,6 +352,18 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
 
   return (
     <div style={{ paddingBottom: 8, background: "var(--fb-bg)" }}>
+      <NotificationToast
+        notification={activeToast}
+        onDismiss={() => setActiveToast(null)}
+      />
+      <NotificationPanel
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        notifications={notifications}
+        readIds={readNotifIds}
+        onMarkRead={markNotifRead}
+        onMarkAllRead={markAllNotifsRead}
+      />
       {/* ---------- Top bar ---------- */}
       {/* ---------- Top Brand & Week Strip ---------- */}
       <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--fb-border)", background: "var(--fb-card)" }}>
@@ -252,6 +432,50 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
             >
               <Flame size={14} strokeWidth={2.5} />
               <span className="fb-num">{streak}d</span>
+            </button>
+            <button
+              type="button"
+              data-testid="button-notifications"
+              aria-label="Open notifications"
+              onClick={() => setNotifOpen(true)}
+              style={{
+                position: "relative",
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                background: "var(--fb-card-soft)",
+                border: "1px solid var(--fb-border)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                color: "var(--fb-text-2)",
+              }}
+            >
+              <Bell size={16} strokeWidth={2} />
+              {unreadCount > 0 && (
+                <span
+                  style={{
+                    position: "absolute",
+                    top: -4,
+                    right: -4,
+                    minWidth: 16,
+                    height: 16,
+                    padding: "0 4px",
+                    borderRadius: 99,
+                    background: "var(--fb-danger)",
+                    color: "#fff",
+                    fontSize: 10,
+                    fontWeight: 800,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    lineHeight: 1,
+                  }}
+                >
+                  {unreadCount}
+                </span>
+              )}
             </button>
             <button
               data-testid="button-theme-toggle"
