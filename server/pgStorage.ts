@@ -5,7 +5,7 @@ import type {
   WorkoutLog, InsertWorkoutLog, DietEntry, InsertDietEntry,
   WaterEntry, BodyMeasurement, InsertBodyMeasurement,
   CustomPlan, InsertCustomPlan, WorkoutSet, InsertWorkoutSet,
-} from "@shared/schema";
+} from "../shared/schema";
 
 export function createPgStorage(databaseUrl: string) {
   const pool = new Pool({

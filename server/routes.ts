@@ -8,8 +8,8 @@ import {
   insertWorkoutLogSchema,
   insertDietEntrySchema,
   insertBodyMeasurementSchema,
-} from "@shared/schema";
-import { calcNutritionTargets } from "@shared/nutrition";
+} from "../shared/schema";
+import { calcNutritionTargets } from "../shared/nutrition";
 import { z } from "zod";
 
 function today() {

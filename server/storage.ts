@@ -1,13 +1,13 @@
 import {
   profile, subscription, weightEntries, stepEntries, workoutLog, dietEntries, waterEntries, bodyMeasurements, customPlans, workoutSets,
-} from "@shared/schema";
+} from "../shared/schema";
 import type {
   Profile, InsertProfile, Subscription, InsertSubscription,
   WeightEntry, InsertWeightEntry, StepEntry,
   WorkoutLog, InsertWorkoutLog, DietEntry, InsertDietEntry,
   WaterEntry, BodyMeasurement, InsertBodyMeasurement,
   CustomPlan, InsertCustomPlan, WorkoutSet, InsertWorkoutSet,
-} from "@shared/schema";
+} from "../shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { createPgStorage } from "./pgStorage";
 
@@ -322,7 +322,7 @@ async function createSqliteStorage(): Promise<StorageBackend> {
 let backendPromise: Promise<StorageBackend> | null = null;
 function getBackend(): Promise<StorageBackend> {
   if (!backendPromise) {
-    const dbUrl = process.env.DATABASE_URL?.trim();
+    const dbUrl = (process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL)?.trim();
     backendPromise = dbUrl ? Promise.resolve(createPgStorage(dbUrl)) : createSqliteStorage();
   }
   return backendPromise;
