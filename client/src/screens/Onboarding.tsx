@@ -81,7 +81,8 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
                 await apiJson("POST", "/api/auth/login", { email: email.trim(), password });
                 await queryClient.invalidateQueries();
               } catch (e: any) {
-                setAuthErr(String(e?.message || "Invalid email or password").replace(/^\d+:\s*/, ""));
+                const raw = String(e?.message || "Invalid email or password").replace(/^\d+:\s*/, "");
+                try { setAuthErr(JSON.parse(raw).message || raw); } catch { setAuthErr(raw); }
               } finally {
                 setAuthLoading(false);
               }

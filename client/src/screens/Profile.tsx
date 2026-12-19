@@ -174,24 +174,56 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
             />
             {authErr && <div style={{ color: RED, fontSize: 12, marginBottom: 8 }}>{authErr}</div>}
             {authMsg && <div style={{ color: G, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>{authMsg}</div>}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
+              <button
+                type="button"
+                disabled={authBusy || !authEmail.trim() || authPass.length < 6}
+                onClick={async () => {
+                  setAuthBusy(true); setAuthErr(null); setAuthMsg(null);
+                  try {
+                    await apiJson("POST", "/api/auth/signup", { email: authEmail.trim(), password: authPass });
+                    setAuthMsg("Account saved! You can now log in from any device.");
+                    await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+                  } catch (e: any) {
+                    const raw = String(e?.message || "Could not save account").replace(/^\d+:\s*/, "");
+                    try { setAuthErr(JSON.parse(raw).message || raw); } catch { setAuthErr(raw); }
+                  } finally {
+                    setAuthBusy(false);
+                  }
+                }}
+                style={{ ...T.btn, padding: "12px 10px", fontSize: 13, opacity: (authBusy || !authEmail.trim() || authPass.length < 6) ? 0.6 : 1 }}
+              >
+                {authBusy ? "Saving…" : "Save Account"}
+              </button>
+              <button
+                type="button"
+                disabled={authBusy || !authEmail.trim() || authPass.length < 6}
+                onClick={async () => {
+                  setAuthBusy(true); setAuthErr(null); setAuthMsg(null);
+                  try {
+                    await apiJson("POST", "/api/auth/login", { email: authEmail.trim(), password: authPass });
+                    await queryClient.invalidateQueries();
+                  } catch (e: any) {
+                    const raw = String(e?.message || "Invalid email or password").replace(/^\d+:\s*/, "");
+                    try { setAuthErr(JSON.parse(raw).message || raw); } catch { setAuthErr(raw); }
+                  } finally {
+                    setAuthBusy(false);
+                  }
+                }}
+                style={{ ...T.btn, background: "var(--fb-card-soft)", color: "var(--fb-text)", border: "1px solid var(--fb-border)", padding: "12px 10px", fontSize: 13, opacity: (authBusy || !authEmail.trim() || authPass.length < 6) ? 0.6 : 1 }}
+              >
+                Log in
+              </button>
+            </div>
             <button
               type="button"
-              disabled={authBusy || !authEmail.trim() || authPass.length < 6}
               onClick={async () => {
-                setAuthBusy(true); setAuthErr(null); setAuthMsg(null);
-                try {
-                  await apiJson("POST", "/api/auth/signup", { email: authEmail.trim(), password: authPass });
-                  setAuthMsg("Account saved! You can now log in from any device.");
-                  await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-                } catch (e: any) {
-                  setAuthErr(String(e?.message || "Could not save account").replace(/^\d+:\s*/, ""));
-                } finally {
-                  setAuthBusy(false);
-                }
+                await apiJson("POST", "/api/auth/logout");
+                await queryClient.invalidateQueries();
               }}
-              style={{ ...T.btn, opacity: (authBusy || !authEmail.trim() || authPass.length < 6) ? 0.6 : 1 }}
+              style={{ ...T.ghost, borderColor: "var(--fb-border)", color: "var(--fb-danger)", padding: "10px 14px", fontSize: 13 }}
             >
-              {authBusy ? "Saving…" : "Save Account"}
+              Log out / Switch Account
             </button>
           </div>
         )}
