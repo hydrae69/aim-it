@@ -118,7 +118,6 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
   const [claimingReward, setClaimingReward] = useState(false);
   const [rewardMsg, setRewardMsg] = useState<string | null>(null);
   const needsGoalSetup = profile.targetWeight == null;
-  const [showGoalEditor, setShowGoalEditor] = useState(false);
   const [goalWeightInput, setGoalWeightInput] = useState<string>(profile.targetWeight != null ? String(profile.targetWeight) : String(targetWeight));
   const [goalWeeksInput, setGoalWeeksInput] = useState<number>(profile.targetWeeks || 12);
   const [savingGoal, setSavingGoal] = useState(false);
@@ -134,12 +133,12 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
   const saveGoalTimeline = async () => {
     setSavingGoal(true);
     try {
-      await apiJson("POST", "/api/profile", {
+      const updated = await apiJson("PATCH", "/api/profile", {
         targetWeight: Number(goalWeightInput) || targetWeight,
         targetWeeks: Math.max(1, Math.min(52, Math.round(Number(goalWeeksInput) || 12))),
       });
+      if (updated) queryClient.setQueryData(["/api/profile"], updated);
       await queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
-      setShowGoalEditor(false);
     } finally {
       setSavingGoal(false);
     }
@@ -428,8 +427,8 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
           {rewardMsg && <div style={{ fontSize: 11.5, color: "var(--fb-primary)", fontWeight: 600, marginTop: 4 }}>{rewardMsg}</div>}
         </div>
 
-        {/* ---------- Goal Timeline Setup / Quick Editor ---------- */}
-        {(needsGoalSetup || showGoalEditor) && (
+        {/* ---------- Goal Timeline Setup (shown once if targetWeight not yet set) ---------- */}
+        {needsGoalSetup && (
           <div
             className="fb-fade-up"
             style={{
@@ -440,24 +439,13 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
               boxShadow: "var(--fb-shadow-sm)",
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <div>
-                <div style={{ fontSize: 11, color: "var(--fb-primary)", fontWeight: 800, letterSpacing: "0.06em" }}>
-                  {needsGoalSetup ? "SET YOUR GOAL TIMELINE" : "EDIT GOAL TIMELINE"}
-                </div>
-                <div style={{ fontSize: 12.5, color: "var(--fb-muted)", marginTop: 2 }}>
-                  Choose your target weight and how many weeks or months you want to take.
-                </div>
+            <div style={{ marginBottom: 8 }}>
+              <div style={{ fontSize: 11, color: "var(--fb-primary)", fontWeight: 800, letterSpacing: "0.06em" }}>
+                SET YOUR GOAL TIMELINE
               </div>
-              {!needsGoalSetup && (
-                <button
-                  type="button"
-                  onClick={() => setShowGoalEditor(false)}
-                  style={{ background: "none", border: "none", color: "var(--fb-muted)", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
-                >
-                  Close
-                </button>
-              )}
+              <div style={{ fontSize: 12.5, color: "var(--fb-muted)", marginTop: 2 }}>
+                Choose your target weight and how many weeks or months you want to take. You can update this anytime in Profile.
+              </div>
             </div>
             <GoalTimelineFields
               currentWeight={Number(profile.weight) || 70}
@@ -513,27 +501,9 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
               </div>
               <div style={{ fontSize: 13, color: "var(--fb-text-2)", marginTop: 2 }}>
                 Goal <span className="fb-num" style={{ color: "var(--fb-text)", fontWeight: 800 }}>{calTarget.toLocaleString()}</span> kcal
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGoalWeightInput(profile.targetWeight != null ? String(profile.targetWeight) : String(targetWeight));
-                    setGoalWeeksInput(profile.targetWeeks || 12);
-                    setShowGoalEditor((v) => !v);
-                  }}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    padding: 0,
-                    fontSize: 11.5,
-                    color: "var(--fb-primary)",
-                    fontWeight: 700,
-                    marginLeft: 6,
-                    cursor: "pointer",
-                    textDecoration: "underline",
-                  }}
-                >
-                  ({weeklyKgPace === 0 ? "Maintain" : `${weeklyKgPace > 0 ? "+" : ""}${weeklyKgPace} kg/wk`} → {targetWeight} kg · Edit)
-                </button>
+                <span style={{ fontSize: 11.5, color: "var(--fb-muted)", marginLeft: 6 }}>
+                  ({weeklyKgPace === 0 ? "Maintain" : `${weeklyKgPace > 0 ? "+" : ""}${weeklyKgPace} kg/wk`} → {targetWeight} kg)
+                </span>
               </div>
             </div>
             <button

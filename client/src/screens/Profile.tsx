@@ -116,7 +116,7 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
           </div>
           <label style={T.label}>Goal</label>
           <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-            {([["lose", "Lose"], ["gain", "Gain"], ["fit", "Fit"]] as const).map(([id, label]) => (
+            {([["lose", "Lose"], ["gain", "Gain"], ["fit", "Maintain"]] as const).map(([id, label]) => (
               <button key={id} onClick={() => sf("goal", id)} style={{ flex: 1, background: form.goal === id ? G : C2, color: form.goal === id ? "#fff" : MUTED2, border: "none", borderRadius: 12, padding: "11px 0", cursor: "pointer", fontSize: 13, fontWeight: 700 }}>{label}</button>
             ))}
           </div>
