@@ -19,6 +19,8 @@ export const profile = sqliteTable("profile", {
   weight: real("weight").notNull(),
   height: real("height").notNull(),
   goal: text("goal").notNull(), // lose | gain | fit
+  targetWeight: real("target_weight"),
+  targetWeeks: integer("target_weeks").notNull().default(12),
   gender: text("gender").notNull().default("male"), // male | female | other
   activityLevel: text("activity_level").notNull().default("moderate"), // sedentary | light | moderate | active
   joinedAt: text("joined_at").notNull(),

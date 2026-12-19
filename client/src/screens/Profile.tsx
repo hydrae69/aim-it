@@ -4,6 +4,7 @@ import { calcNutritionTargets } from "@shared/nutrition";
 import { T, G, CARD, C2, MUTED, MUTED2, BLUE, ORANGE, RED, calcBMI, bmiInfo, today } from "../constants";
 import { apiJson } from "../lib/api";
 import { queryClient } from "../lib/queryClient";
+import { GoalTimelineFields } from "../components/GoalTimelineFields";
 
 export function Profile({ profile, setProfile, log, subscription, setScreen }: any) {
   const [editing, setEditing] = useState(false);
@@ -20,10 +21,18 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
   const { label: bmiLabel, color: bmiColor, desc: bmiDesc } = bmiInfo(bmiVal);
   const sf = (k: string, v: any) => setForm((f: any) => ({ ...f, [k]: v }));
   const save = async () => {
-    await setProfile({ ...profile, ...form, age: Number(form.age), weight: Number(form.weight), height: Number(form.height) });
+    await setProfile({
+      ...profile,
+      ...form,
+      age: Number(form.age),
+      weight: Number(form.weight),
+      height: Number(form.height),
+      targetWeight: form.targetWeight ? Number(form.targetWeight) : null,
+      targetWeeks: Number(form.targetWeeks) || 12,
+    });
     setEditing(false);
   };
-  const { calTarget, proteinTarget, bmr, tdee } = calcNutritionTargets(profile);
+  const { calTarget, proteinTarget, bmr, tdee, targetWeight, targetWeeks, currentWeek, weeklyKgPace } = calcNutritionTargets(profile);
   const actLabel: Record<string, string> = {
     sedentary: "Desk job",
     light: "Lightly active",
@@ -74,7 +83,7 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-        {([[BLUE, "Protein Target", proteinTarget + "g / day", ""], [ORANGE, "Calorie Target", calTarget + " kcal / day", `BMR ${bmr} · TDEE ${tdee}`]] as const).map(([c, l, v, sub]) => (
+        {([[BLUE, "Protein Target", proteinTarget + "g / day", `Week ${currentWeek}/${targetWeeks} · ${weeklyKgPace === 0 ? "Maintain" : `${weeklyKgPace > 0 ? "+" : ""}${weeklyKgPace} kg/wk`}`], [ORANGE, "Calorie Target", calTarget + " kcal / day", `BMR ${bmr} · TDEE ${tdee}`]] as const).map(([c, l, v, sub]) => (
           <div key={l} style={{ background: CARD, border: "1px solid var(--fb-border)", borderRadius: 16, padding: 14, boxShadow: "var(--fb-shadow-sm)" }}>
             <div style={{ width: 3, height: 20, background: c, borderRadius: 2, marginBottom: 8 }} />
             <div style={{ fontSize: 10, color: MUTED2, fontWeight: 700, letterSpacing: "0.04em", marginBottom: 4 }}>{l.toUpperCase()}</div>
@@ -106,11 +115,19 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
             ))}
           </div>
           <label style={T.label}>Goal</label>
-          <div style={{ display: "flex", gap: 8 }}>
-            {([["lose", "🔥 Lose"], ["gain", "💪 Gain"], ["fit", "⚡ Fit"]] as const).map(([id, label]) => (
+          <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+            {([["lose", "Lose"], ["gain", "Gain"], ["fit", "Fit"]] as const).map(([id, label]) => (
               <button key={id} onClick={() => sf("goal", id)} style={{ flex: 1, background: form.goal === id ? G : C2, color: form.goal === id ? "#fff" : MUTED2, border: "none", borderRadius: 12, padding: "11px 0", cursor: "pointer", fontSize: 13, fontWeight: 700 }}>{label}</button>
             ))}
           </div>
+          <GoalTimelineFields
+            currentWeight={Number(form.weight) || 70}
+            goal={form.goal || "lose"}
+            targetWeight={form.targetWeight ?? ""}
+            targetWeeks={Number(form.targetWeeks) || 12}
+            onTargetWeightChange={(v) => sf("targetWeight", v)}
+            onTargetWeeksChange={(w) => sf("targetWeeks", w)}
+          />
         </div>
       ) : (
         <div style={{ background: CARD, border: "1px solid var(--fb-border)", borderRadius: 20, padding: 20, boxShadow: "var(--fb-shadow)" }}>
@@ -122,6 +139,7 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
             ["Weight", profile.weight + " kg"],
             ["Height", profile.height + " cm"],
             ["Goal", profile.goal === "lose" ? "Lose Weight" : profile.goal === "gain" ? "Build Muscle" : "Stay Fit"],
+            ["Target Weight", `${targetWeight} kg in ${targetWeeks} weeks (Wk ${currentWeek})`],
             ["Plan", subscription?.plan === "trial" ? "2-Day Free Trial" : subscription?.plan === "daily" ? "Daily · ₹10/day" : "Monthly · ₹300/month"],
             ["Total Workouts", log.length + " completed"],
             ["Member Since", profile.joinedAt || today()],

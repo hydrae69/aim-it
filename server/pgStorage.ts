@@ -33,6 +33,8 @@ export function createPgStorage(databaseUrl: string) {
             weight DOUBLE PRECISION NOT NULL,
             height DOUBLE PRECISION NOT NULL,
             goal TEXT NOT NULL,
+            target_weight DOUBLE PRECISION,
+            target_weeks INTEGER NOT NULL DEFAULT 12,
             gender TEXT NOT NULL DEFAULT 'male',
             activity_level TEXT NOT NULL DEFAULT 'moderate',
             joined_at TEXT NOT NULL,
@@ -116,6 +118,10 @@ export function createPgStorage(databaseUrl: string) {
             timestamp BIGINT NOT NULL
           );
         `);
+        await pool.query(`
+          ALTER TABLE profile ADD COLUMN IF NOT EXISTS target_weight DOUBLE PRECISION;
+          ALTER TABLE profile ADD COLUMN IF NOT EXISTS target_weeks INTEGER NOT NULL DEFAULT 12;
+        `);
       })();
     }
     await readyPromise;
@@ -128,6 +134,8 @@ export function createPgStorage(databaseUrl: string) {
     weight: Number(r.weight),
     height: Number(r.height),
     goal: r.goal,
+    targetWeight: r.target_weight !== null && r.target_weight !== undefined ? Number(r.target_weight) : null,
+    targetWeeks: Number(r.target_weeks || 12),
     gender: r.gender || "male",
     activityLevel: r.activity_level || "moderate",
     joinedAt: r.joined_at,
@@ -209,14 +217,16 @@ export function createPgStorage(databaseUrl: string) {
     async upsertProfile(userId: string, p: Omit<InsertProfile, "userId">): Promise<Profile> {
       await ensureTables();
       const { rows } = await pool.query(
-        `INSERT INTO profile (user_id, name, age, weight, height, goal, gender, activity_level, joined_at, streak, workouts, step_goal)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        `INSERT INTO profile (user_id, name, age, weight, height, goal, target_weight, target_weeks, gender, activity_level, joined_at, streak, workouts, step_goal)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
          ON CONFLICT (user_id) DO UPDATE SET
            name = EXCLUDED.name,
            age = EXCLUDED.age,
            weight = EXCLUDED.weight,
            height = EXCLUDED.height,
            goal = EXCLUDED.goal,
+           target_weight = EXCLUDED.target_weight,
+           target_weeks = EXCLUDED.target_weeks,
            gender = EXCLUDED.gender,
            activity_level = EXCLUDED.activity_level,
            joined_at = EXCLUDED.joined_at,
@@ -226,6 +236,7 @@ export function createPgStorage(databaseUrl: string) {
          RETURNING *`,
         [
           userId, p.name, p.age, p.weight, p.height, p.goal,
+          (p as any).targetWeight ?? null, (p as any).targetWeeks ?? 12,
           (p as any).gender || "male", (p as any).activityLevel || "moderate",
           p.joinedAt, p.streak ?? 0, p.workouts ?? 0, p.stepGoal ?? 10000,
         ]

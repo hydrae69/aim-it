@@ -5,6 +5,7 @@ import { calcNutritionTargets } from "@shared/nutrition";
 import { apiJson } from "../lib/api";
 import { queryClient } from "../lib/queryClient";
 import { useTheme } from "../App";
+import { GoalTimelineFields } from "../components/GoalTimelineFields";
 import {
   T,
   G,
@@ -92,7 +93,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
   const bmi = bmiInfo(bmiVal);
   const dayIdx = new Date().getDay();
   const suggested = DAY_PLAN[dayIdx] ? PLANS.find((p) => p.id === DAY_PLAN[dayIdx]) : null;
-  const { calTarget, proteinTarget, carbTarget, fatTarget } = calcNutritionTargets(profile);
+  const { calTarget, proteinTarget, carbTarget, fatTarget, targetWeight, targetWeeks, currentWeek, weeklyKgPace } = calcNutritionTargets(profile);
   const totCal = r1(dietEntries.reduce((a: number, e: any) => a + e.cal, 0));
   const totP = r1(dietEntries.reduce((a: number, e: any) => a + e.protein, 0));
   const totC = r1(dietEntries.reduce((a: number, e: any) => a + e.carbs, 0));
@@ -116,8 +117,33 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
   const [nudgeLoading, setNudgeLoading] = useState(false);
   const [claimingReward, setClaimingReward] = useState(false);
   const [rewardMsg, setRewardMsg] = useState<string | null>(null);
+  const needsGoalSetup = profile.targetWeight == null;
+  const [showGoalEditor, setShowGoalEditor] = useState(false);
+  const [goalWeightInput, setGoalWeightInput] = useState<string>(profile.targetWeight != null ? String(profile.targetWeight) : String(targetWeight));
+  const [goalWeeksInput, setGoalWeeksInput] = useState<number>(profile.targetWeeks || 12);
+  const [savingGoal, setSavingGoal] = useState(false);
   const todayStr = new Date().toISOString().split("T")[0];
   const workoutsToday = (log || []).filter((w: any) => w.date === todayStr).length;
+
+  const previewTarget = calcNutritionTargets({
+    ...profile,
+    targetWeight: Number(goalWeightInput) || targetWeight,
+    targetWeeks: goalWeeksInput,
+  });
+
+  const saveGoalTimeline = async () => {
+    setSavingGoal(true);
+    try {
+      await apiJson("POST", "/api/profile", {
+        targetWeight: Number(goalWeightInput) || targetWeight,
+        targetWeeks: Math.max(1, Math.min(52, Math.round(Number(goalWeeksInput) || 12))),
+      });
+      await queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
+      setShowGoalEditor(false);
+    } finally {
+      setSavingGoal(false);
+    }
+  };
 
   const claimStreakReward = async () => {
     setClaimingReward(true);
@@ -402,6 +428,73 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
           {rewardMsg && <div style={{ fontSize: 11.5, color: "var(--fb-primary)", fontWeight: 600, marginTop: 4 }}>{rewardMsg}</div>}
         </div>
 
+        {/* ---------- Goal Timeline Setup / Quick Editor ---------- */}
+        {(needsGoalSetup || showGoalEditor) && (
+          <div
+            className="fb-fade-up"
+            style={{
+              background: "var(--fb-card)",
+              border: "1.5px solid var(--fb-primary)",
+              borderRadius: 18,
+              padding: 16,
+              boxShadow: "var(--fb-shadow-sm)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <div>
+                <div style={{ fontSize: 11, color: "var(--fb-primary)", fontWeight: 800, letterSpacing: "0.06em" }}>
+                  {needsGoalSetup ? "SET YOUR GOAL TIMELINE" : "EDIT GOAL TIMELINE"}
+                </div>
+                <div style={{ fontSize: 12.5, color: "var(--fb-muted)", marginTop: 2 }}>
+                  Choose your target weight and how many weeks or months you want to take.
+                </div>
+              </div>
+              {!needsGoalSetup && (
+                <button
+                  type="button"
+                  onClick={() => setShowGoalEditor(false)}
+                  style={{ background: "none", border: "none", color: "var(--fb-muted)", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                >
+                  Close
+                </button>
+              )}
+            </div>
+            <GoalTimelineFields
+              currentWeight={Number(profile.weight) || 70}
+              goal={profile.goal || "lose"}
+              targetWeight={goalWeightInput}
+              targetWeeks={goalWeeksInput}
+              onTargetWeightChange={setGoalWeightInput}
+              onTargetWeeksChange={setGoalWeeksInput}
+            />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12, gap: 10 }}>
+              <div style={{ fontSize: 11.5, color: "var(--fb-text-2)", fontWeight: 600 }}>
+                {previewTarget.weeklyKgPace === 0 ? "Maintain weight" : `${previewTarget.weeklyKgPace > 0 ? "+" : ""}${previewTarget.weeklyKgPace} kg/wk`} ·{" "}
+                <span style={{ color: "var(--fb-primary)", fontWeight: 800 }}>{previewTarget.calTarget.toLocaleString()} kcal/day</span>
+              </div>
+              <button
+                type="button"
+                disabled={savingGoal}
+                onClick={saveGoalTimeline}
+                style={{
+                  background: "var(--fb-primary)",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: 10,
+                  padding: "8px 14px",
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  flexShrink: 0,
+                  opacity: savingGoal ? 0.6 : 1,
+                }}
+              >
+                {savingGoal ? "Saving..." : "Save Timeline"}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* ---------- Hero Nutrition Card ---------- */}
         <div
           className="fb-fade-up"
@@ -415,9 +508,32 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <div>
-              <div style={{ fontSize: 11, color: "var(--fb-muted)", fontWeight: 700, letterSpacing: "0.06em" }}>DAILY NUTRITION</div>
+              <div style={{ fontSize: 11, color: "var(--fb-muted)", fontWeight: 700, letterSpacing: "0.06em" }}>
+                DAILY NUTRITION · WEEK {currentWeek}/{targetWeeks}
+              </div>
               <div style={{ fontSize: 13, color: "var(--fb-text-2)", marginTop: 2 }}>
                 Goal <span className="fb-num" style={{ color: "var(--fb-text)", fontWeight: 800 }}>{calTarget.toLocaleString()}</span> kcal
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGoalWeightInput(profile.targetWeight != null ? String(profile.targetWeight) : String(targetWeight));
+                    setGoalWeeksInput(profile.targetWeeks || 12);
+                    setShowGoalEditor((v) => !v);
+                  }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    fontSize: 11.5,
+                    color: "var(--fb-primary)",
+                    fontWeight: 700,
+                    marginLeft: 6,
+                    cursor: "pointer",
+                    textDecoration: "underline",
+                  }}
+                >
+                  ({weeklyKgPace === 0 ? "Maintain" : `${weeklyKgPace > 0 ? "+" : ""}${weeklyKgPace} kg/wk`} → {targetWeight} kg · Edit)
+                </button>
               </div>
             </div>
             <button

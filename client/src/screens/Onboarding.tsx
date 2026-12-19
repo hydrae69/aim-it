@@ -3,6 +3,7 @@ import { ArrowRight, Check, Target, Scale, Calendar, Dumbbell, Flame, Zap } from
 import { T, APP, G, MUTED2, TEXT, today } from "../constants";
 import { apiJson } from "../lib/api";
 import { queryClient } from "../lib/queryClient";
+import { GoalTimelineFields } from "../components/GoalTimelineFields";
 
 export function Onboard({ onDone }: { onDone: (form: any) => void }) {
   const [step, setStep] = useState(0);
@@ -11,7 +12,7 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
   const [password, setPassword] = useState("");
   const [authErr, setAuthErr] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
-  const [form, setForm] = useState({ name: "", age: "", weight: "", height: "", gender: "male", activityLevel: "moderate", goal: "lose" });
+  const [form, setForm] = useState({ name: "", age: "", weight: "", height: "", gender: "male", activityLevel: "moderate", goal: "lose", targetWeight: "", targetWeeks: 12 });
   const sf = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
   const goals = [
     { id: "lose", emoji: "🔥", title: "Lose weight", desc: "Burn fat, get lean" },
@@ -305,6 +306,16 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
           </div>
         );
       })}
+      <div style={{ marginTop: 12, marginBottom: 4 }}>
+        <GoalTimelineFields
+          currentWeight={Number(form.weight) || 70}
+          goal={form.goal}
+          targetWeight={form.targetWeight}
+          targetWeeks={form.targetWeeks}
+          onTargetWeightChange={(v) => sf("targetWeight", v)}
+          onTargetWeeksChange={(w) => sf("targetWeeks", w)}
+        />
+      </div>
       <PrimaryButton
         testid="button-onboard-finish"
         onClick={() =>
@@ -313,6 +324,8 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
             age: Number(form.age),
             weight: Number(form.weight),
             height: Number(form.height),
+            targetWeight: form.targetWeight ? Number(form.targetWeight) : null,
+            targetWeeks: Number(form.targetWeeks) || 12,
             joinedAt: today(),
             workouts: 0,
             streak: 0,

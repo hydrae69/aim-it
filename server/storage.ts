@@ -37,6 +37,8 @@ async function createSqliteStorage(): Promise<StorageBackend> {
       weight REAL NOT NULL,
       height REAL NOT NULL,
       goal TEXT NOT NULL,
+      target_weight REAL,
+      target_weeks INTEGER NOT NULL DEFAULT 12,
       gender TEXT NOT NULL DEFAULT 'male',
       activity_level TEXT NOT NULL DEFAULT 'moderate',
       joined_at TEXT NOT NULL,
@@ -135,6 +137,12 @@ async function createSqliteStorage(): Promise<StorageBackend> {
   }
   if (!profCols.some((c) => c.name === "activity_level")) {
     sqlite.exec(`ALTER TABLE profile ADD COLUMN activity_level TEXT NOT NULL DEFAULT 'moderate'`);
+  }
+  if (!profCols.some((c) => c.name === "target_weight")) {
+    sqlite.exec(`ALTER TABLE profile ADD COLUMN target_weight REAL`);
+  }
+  if (!profCols.some((c) => c.name === "target_weeks")) {
+    sqlite.exec(`ALTER TABLE profile ADD COLUMN target_weeks INTEGER NOT NULL DEFAULT 12`);
   }
 
   const db = drizzle(sqlite);

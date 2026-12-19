@@ -200,7 +200,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json((await storage.getProfile((req as any).userId)) || null);
   });
   app.post("/api/profile", async (req, res) => {
-    const data = (insertProfileSchema.omit({ userId: true } as any) as any).partial({ joinedAt: true, streak: true, workouts: true, stepGoal: true, gender: true, activityLevel: true }).parse({
+    const data = (insertProfileSchema.omit({ userId: true } as any) as any).partial({ joinedAt: true, streak: true, workouts: true, stepGoal: true, gender: true, activityLevel: true, targetWeight: true, targetWeeks: true }).parse({
       ...req.body,
       joinedAt: req.body.joinedAt || today(),
     });
@@ -330,8 +330,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   // ─── Weight ───
   app.get("/api/weight", async (req, res) => res.json(await storage.getWeightEntries((req as any).userId)));
   app.post("/api/weight", async (req, res) => {
-    const data = insertWeightEntrySchema.omit({ userId: true } as any).parse({ date: req.body.date || today(), weightKg: Number(req.body.weightKg) });
-    res.json(await storage.addWeightEntry((req as any).userId, data as any));
+    const uid = (req as any).userId;
+    const data = insertWeightEntrySchema
+      .omit({ userId: true } as any)
+      .parse({ date: req.body.date || today(), weightKg: Number(req.body.weightKg) }) as { date: string; weightKg: number };
+    const saved = await storage.addWeightEntry(uid, data as any);
+    const prof = await storage.getProfile(uid);
+    if (prof && data.weightKg > 0) {
+      const merged: any = { ...prof, weight: data.weightKg };
+      delete merged.userId;
+      await storage.upsertProfile(uid, merged);
+    }
+    res.json(saved);
   });
   app.delete("/api/weight/:id", async (req, res) => {
     await storage.deleteWeightEntry((req as any).userId, Number(req.params.id));
