@@ -352,36 +352,109 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
             placeholder="Optional note (e.g. 2 rotis, 1 bowl dal, ghee)"
             style={{ ...T.input, padding: "10px 12px", fontSize: 13, marginBottom: 10 }}
           />
-          <label style={{ ...T.btn, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, cursor: snapLoading ? "wait" : "pointer", opacity: snapLoading ? 0.7 : 1 }}>
-            {snapLoading ? <><Loader2 size={15} className="spin" /> Analyzing plate…</> : <><Camera size={15} /> Choose / Take Photo</>}
-            <input type="file" accept="image/*" disabled={snapLoading} onChange={(ev) => { const f = ev.target.files?.[0]; if (f) analyzeMealPhoto(f); ev.target.value = ""; }} style={{ display: "none" }} />
-          </label>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <label style={{ ...T.btn, padding: "12px 10px", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: snapLoading ? "wait" : "pointer", opacity: snapLoading ? 0.7 : 1 }}>
+              {snapLoading ? <><Loader2 size={15} className="spin" /> Analyzing…</> : <><Camera size={15} /> Take Photo</>}
+              <input type="file" accept="image/*" capture="environment" disabled={snapLoading} onChange={(ev) => { const f = ev.target.files?.[0]; if (f) analyzeMealPhoto(f); ev.target.value = ""; }} style={{ display: "none" }} />
+            </label>
+            <label style={{ ...T.btn, padding: "12px 10px", fontSize: 13, background: "var(--fb-card-soft)", color: "var(--fb-text)", border: "1px solid var(--fb-border)", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: snapLoading ? "wait" : "pointer", opacity: snapLoading ? 0.7 : 1 }}>
+              <Plus size={15} /> Gallery
+              <input type="file" accept="image/*" disabled={snapLoading} onChange={(ev) => { const f = ev.target.files?.[0]; if (f) analyzeMealPhoto(f); ev.target.value = ""; }} style={{ display: "none" }} />
+            </label>
+          </div>
           {snapError && <div style={{ color: RED, fontSize: 12.5, marginTop: 10 }}>{snapError}</div>}
           {!snapLoading && snapResult && (
             <div style={{ marginTop: 12 }}>
               {snapResult.summary && <div style={{ fontSize: 12.5, color: "var(--fb-text-2)", marginBottom: 10 }}>{snapResult.summary}</div>}
               {snapResult.items.map((it, idx) => {
                 const isLogged = snapLoggedIdx.includes(idx);
+                const scaleItem = (mult: number) => {
+                  if (isLogged) return;
+                  setSnapResult((prev) => {
+                    if (!prev) return prev;
+                    const nextItems = prev.items.map((item, i) => {
+                      if (i !== idx) return item;
+                      const base = item._base || { grams: item.grams, cal: item.cal, protein: item.protein, carbs: item.carbs, fat: item.fat };
+                      const curScale = item._scale || 1;
+                      const nextScale = Math.max(0.5, Math.min(5, Math.round((curScale + mult) * 2) / 2));
+                      return {
+                        ...item,
+                        _base: base,
+                        _scale: nextScale,
+                        grams: Math.round(base.grams * nextScale),
+                        cal: Math.round(base.cal * nextScale),
+                        protein: r1(base.protein * nextScale),
+                        carbs: r1(base.carbs * nextScale),
+                        fat: r1(base.fat * nextScale),
+                      };
+                    });
+                    return { ...prev, items: nextItems };
+                  });
+                };
+                const removeItem = () => {
+                  setSnapResult((prev) => prev ? { ...prev, items: prev.items.filter((_, i) => i !== idx) } : prev);
+                  setSnapLoggedIdx((prev) => prev.filter((i) => i !== idx).map((i) => (i > idx ? i - 1 : i)));
+                };
                 return (
-                  <div key={idx} style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--fb-card-soft)", borderRadius: 12, padding: "10px 12px", marginBottom: 8 }}>
-                    <div style={{ fontSize: 20, flexShrink: 0 }}>{it.emoji}</div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: 13, color: "var(--fb-text)" }}>{it.name} <span style={{ color: MUTED2, fontWeight: 600 }}>({it.grams}g)</span></div>
-                      <div className="fb-num" style={{ fontSize: 11, color: "var(--fb-muted)" }}>{it.cal} kcal · P:{it.protein}g · C:{it.carbs}g · F:{it.fat}g</div>
+                  <div key={idx} style={{ background: "var(--fb-card-soft)", borderRadius: 12, padding: "10px 12px", marginBottom: 8 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <div style={{ fontSize: 20, flexShrink: 0 }}>{it.emoji}</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: 13, color: "var(--fb-text)" }}>
+                          {it.name} <span style={{ color: MUTED2, fontWeight: 600 }}>({it.grams}g{it._scale && it._scale !== 1 ? ` · ${it._scale}×` : ""})</span>
+                        </div>
+                        <div className="fb-num" style={{ fontSize: 11, color: "var(--fb-muted)" }}>{it.cal} kcal · P:{it.protein}g · C:{it.carbs}g · F:{it.fat}g</div>
+                      </div>
+                      <button
+                        onClick={() => logSnapItem(it, idx)}
+                        disabled={isLogged}
+                        style={{ background: isLogged ? "var(--fb-primary-soft)" : G, color: isLogged ? G : "#fff", border: "none", borderRadius: 8, padding: "6px 10px", fontSize: 11.5, fontWeight: 700, cursor: isLogged ? "default" : "pointer", flexShrink: 0 }}
+                      >
+                        {isLogged ? "Logged ✓" : "+ Log"}
+                      </button>
+                      {!isLogged && (
+                        <button
+                          type="button"
+                          aria-label="Remove item"
+                          onClick={removeItem}
+                          style={{ background: "transparent", border: "none", color: "var(--fb-muted)", cursor: "pointer", padding: 4, flexShrink: 0 }}
+                        >
+                          <X size={15} />
+                        </button>
+                      )}
                     </div>
-                    <button
-                      onClick={() => logSnapItem(it, idx)}
-                      disabled={isLogged}
-                      style={{ background: isLogged ? "var(--fb-primary-soft)" : G, color: isLogged ? G : "#fff", border: "none", borderRadius: 8, padding: "6px 10px", fontSize: 11.5, fontWeight: 700, cursor: isLogged ? "default" : "pointer", flexShrink: 0 }}
-                    >
-                      {isLogged ? "Logged ✓" : "+ Log"}
-                    </button>
+                    {!isLogged && (
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, paddingLeft: 30 }}>
+                        <span style={{ fontSize: 11, color: MUTED2, fontWeight: 600 }}>Adjust portion:</span>
+                        <button
+                          type="button"
+                          onClick={() => scaleItem(-0.5)}
+                          style={{ background: "var(--fb-card)", border: "1px solid var(--fb-border)", color: "var(--fb-text)", borderRadius: 6, width: 26, height: 24, fontWeight: 800, cursor: "pointer" }}
+                        >
+                          −
+                        </button>
+                        <span className="fb-num" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--fb-text)", minWidth: 28, textAlign: "center" }}>{it._scale || 1}×</span>
+                        <button
+                          type="button"
+                          onClick={() => scaleItem(0.5)}
+                          style={{ background: "var(--fb-card)", border: "1px solid var(--fb-border)", color: "var(--fb-text)", borderRadius: 6, width: 26, height: 24, fontWeight: 800, cursor: "pointer" }}
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
               {snapResult.items.length > 0 && (
                 <button
-                  onClick={() => snapResult.items.forEach((it, i) => logSnapItem(it, i))}
+                  onClick={() => {
+                    snapResult.items.forEach((it, i) => logSnapItem(it, i));
+                    setSnapOpen(false);
+                    setSnapResult(null);
+                    setSnapNote("");
+                    setSnapLoggedIdx([]);
+                  }}
                   style={{ ...T.btn, marginTop: 4 }}
                 >
                   Log All to {snapMeal}
