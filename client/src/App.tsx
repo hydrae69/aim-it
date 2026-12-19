@@ -260,7 +260,14 @@ function AppInner() {
       break;
     case "plan":
       content = viewPlan ? (
-        <PlanDetail plan={viewPlan} setScreen={setScreen as any} onStart={() => setScreen("log")} />
+        <PlanDetail
+          plan={viewPlan}
+          setScreen={setScreen as any}
+          onStart={(activePlan: any) => {
+            if (activePlan) setViewPlan(activePlan);
+            setScreen("log");
+          }}
+        />
       ) : (
         <Workouts setScreen={setScreen as any} setViewPlan={setViewPlan} />
       );

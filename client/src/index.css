@@ -169,6 +169,43 @@
 .fb-ring-anim { animation: fb-ring-fill 700ms cubic-bezier(.22,.61,.36,1) both; }
 .fb-fade-up { animation: fb-fade-up 380ms cubic-bezier(.22,.61,.36,1) both; }
 
+/* Exercise form animations */
+@keyframes fb-push-bob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(9px); }
+}
+@keyframes fb-squat-bob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(11px); }
+}
+@keyframes fb-pull-bob {
+  0%, 100% { transform: translateY(8px); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes fb-hinge-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(12deg); }
+}
+@keyframes fb-core-curl {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes fb-arm-curl {
+  0%, 100% { transform: rotate(28deg); }
+  50% { transform: rotate(-38deg); }
+}
+@keyframes fb-cardio-hop {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+.fb-anim-push-body { animation: fb-push-bob 1.8s ease-in-out infinite; }
+.fb-anim-squat { animation: fb-squat-bob 1.9s ease-in-out infinite; }
+.fb-anim-pull { animation: fb-pull-bob 1.8s ease-in-out infinite; }
+.fb-anim-hinge { transform-origin: 52px 64px; animation: fb-hinge-tilt 2s ease-in-out infinite; }
+.fb-anim-core { animation: fb-core-curl 1.6s ease-in-out infinite; }
+.fb-anim-arm { animation: fb-arm-curl 1.6s ease-in-out infinite; }
+.fb-anim-cardio { animation: fb-cardio-hop 0.9s ease-in-out infinite; }
+
 /* legacy elevate utilities kept for shadcn components */
 @layer utilities {
   input[type='search']::-webkit-search-cancel-button { @apply hidden; }

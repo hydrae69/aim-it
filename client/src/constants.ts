@@ -94,6 +94,69 @@ export const PLANS = [
 
 export type Plan = (typeof PLANS)[number];
 export type Exercise = Plan["exercises"][number];
+export type PlanLevel = "Beginner" | "Intermediate" | "Advanced";
+
+const BEGINNER_SWAP: Record<string, { name: string; tip: string }> = {
+  "Push-ups": { name: "Incline Push-ups", tip: "Hands on a sturdy bench or wall, keep body straight" },
+  "Pike Push-ups": { name: "Knee Pike Push-ups", tip: "Knees on floor, hips high — builds shoulder strength" },
+  "Diamond Push-ups": { name: "Close-grip Knee Push-ups", tip: "Hands close together on knees, control the descent" },
+  "Pull-ups": { name: "Negative Pull-ups", tip: "Jump to top of bar, lower slowly for 4 seconds" },
+  "Jump Squats": { name: "Bodyweight Squats", tip: "Sit back onto heels, keep chest tall" },
+  "Burpees": { name: "Step-Back Burpees", tip: "Step feet back one by one instead of jumping" },
+  "Leg Raises": { name: "Bent-Knee Leg Raises", tip: "Keep knees slightly bent to protect lower back" },
+};
+
+const ADVANCED_SWAP: Record<string, { name: string; tip: string }> = {
+  "Push-ups": { name: "Decline Push-ups", tip: "Feet elevated on a chair for extra upper-chest load" },
+  "Wide Push-ups": { name: "Archer Push-ups", tip: "Shift weight to one arm while extending the other" },
+  "Squats": { name: "Bulgarian Split Squats", tip: "Rear foot elevated on chair, drive through front heel" },
+  "Reverse Lunges": { name: "Jumping Lunges", tip: "Explode up and switch legs mid-air, land softly" },
+  "Plank": { name: "Plank Shoulder Taps", tip: "Hold plank and alternate tapping shoulders without swaying" },
+  "Crunches": { name: "V-Ups", tip: "Lift torso and straight legs together to touch toes" },
+};
+
+/**
+ * Adapt any built-in workout plan to Beginner, Intermediate, or Advanced difficulty.
+ */
+export function getPlanForLevel(plan: any, level: PlanLevel) {
+  if (!plan || !Array.isArray(plan.exercises)) return plan;
+  const baseMins = parseInt(String(plan.dur || "35"), 10) || 35;
+  if (level === "Beginner") {
+    return {
+      ...plan,
+      level: "Beginner",
+      dur: `${Math.max(15, baseMins - 10)} min`,
+      exercises: plan.exercises.map((ex: any) => {
+        const swap = BEGINNER_SWAP[ex.name];
+        return {
+          ...ex,
+          name: swap ? swap.name : ex.name,
+          tip: swap ? swap.tip : ex.tip,
+          sets: Math.max(2, (ex.sets || 3) - 1),
+          rest: Math.min(90, (ex.rest || 60) + 15),
+        };
+      }),
+    };
+  }
+  if (level === "Advanced") {
+    return {
+      ...plan,
+      level: "Advanced",
+      dur: `${baseMins + 10} min`,
+      exercises: plan.exercises.map((ex: any) => {
+        const swap = ADVANCED_SWAP[ex.name];
+        return {
+          ...ex,
+          name: swap ? swap.name : ex.name,
+          tip: swap ? swap.tip : ex.tip,
+          sets: Math.min(5, (ex.sets || 3) + 1),
+          rest: Math.max(25, (ex.rest || 60) - 15),
+        };
+      }),
+    };
+  }
+  return { ...plan, level: "Intermediate" };
+}
 
 export const FOOD_DB = [
   { id: "rice", name: "White Rice (cooked)", emoji: "🍚", cat: "Grains", cal: 130, protein: 2.7, carbs: 28, fat: 0.3 },
