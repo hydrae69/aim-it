@@ -4,6 +4,14 @@ import { z } from "zod";
 
 // Single-user app: userId is always "default"
 
+export const users = sqliteTable("users", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: text("user_id").notNull(),
+  email: text("email").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
 export const profile = sqliteTable("profile", {
   userId: text("user_id").primaryKey(),
   name: text("name").notNull(),
@@ -136,3 +144,4 @@ export type CustomPlan = typeof customPlans.$inferSelect;
 export type InsertCustomPlan = z.infer<typeof insertCustomPlanSchema>;
 export type WorkoutSet = typeof workoutSets.$inferSelect;
 export type InsertWorkoutSet = z.infer<typeof insertWorkoutSetSchema>;
+export type UserAccount = typeof users.$inferSelect;
