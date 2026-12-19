@@ -1,5 +1,5 @@
 import {
-  profile, subscription, weightEntries, stepEntries, workoutLog, dietEntries, waterEntries, bodyMeasurements, customPlans, workoutSets,
+  users, profile, subscription, weightEntries, stepEntries, workoutLog, dietEntries, waterEntries, bodyMeasurements, customPlans, workoutSets,
 } from "../shared/schema.js";
 import type {
   Profile, InsertProfile, Subscription, InsertSubscription,
@@ -23,6 +23,13 @@ async function createSqliteStorage(): Promise<StorageBackend> {
   sqlite.pragma("journal_mode = WAL");
 
   sqlite.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL UNIQUE,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS profile (
       user_id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -133,6 +140,21 @@ async function createSqliteStorage(): Promise<StorageBackend> {
   const db = drizzle(sqlite);
 
   const api: StorageBackend = {
+    async getUserByEmail(email: string) {
+      const row = db.select().from(users).all().find((u) => u.email.toLowerCase() === email.toLowerCase());
+      return row ? { userId: row.userId, email: row.email, passwordHash: row.passwordHash } : undefined;
+    },
+
+    async getUserByUserId(userId: string) {
+      const row = db.select().from(users).where(eq(users.userId, userId)).get();
+      return row ? { userId: row.userId, email: row.email } : undefined;
+    },
+
+    async createUser(u: { userId: string; email: string; passwordHash: string; createdAt: string }) {
+      db.insert(users).values({ ...u, email: u.email.toLowerCase() }).run();
+      return { userId: u.userId, email: u.email.toLowerCase() };
+    },
+
     async computeActiveStreak(userId: string): Promise<number> {
       const activeDates = new Set<string>();
       for (const r of db.select({ d: workoutLog.date }).from(workoutLog).where(eq(workoutLog.userId, userId)).all()) activeDates.add(r.d);
@@ -329,6 +351,9 @@ function getBackend(): Promise<StorageBackend> {
 }
 
 export const storage: StorageBackend = {
+  getUserByEmail: async (email) => (await getBackend()).getUserByEmail(email),
+  getUserByUserId: async (userId) => (await getBackend()).getUserByUserId(userId),
+  createUser: async (u) => (await getBackend()).createUser(u),
   computeActiveStreak: async (userId) => (await getBackend()).computeActiveStreak(userId),
   getProfile: async (userId) => (await getBackend()).getProfile(userId),
   upsertProfile: async (userId, p) => (await getBackend()).upsertProfile(userId, p),

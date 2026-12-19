@@ -56,27 +56,124 @@ function newUid(): string {
   return "u_" + crypto.randomBytes(12).toString("hex");
 }
 
+const SESSION_SECRET = process.env.SESSION_SECRET || process.env.DATABASE_URL || process.env.POSTGRES_URL || "fitbharat_local_secret";
+
+function signUid(uid: string): string {
+  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(uid).digest("hex").slice(0, 24);
+  return `${uid}.${sig}`;
+}
+
+function verifyCookieUid(raw: string | null): string | null {
+  if (!raw) return null;
+  if (/^u_[a-f0-9]{24}$/.test(raw)) return raw;
+  const dot = raw.indexOf(".");
+  if (dot < 0) return null;
+  const uid = raw.slice(0, dot);
+  const sig = raw.slice(dot + 1);
+  if (!/^u_[a-f0-9]{24}$/.test(uid)) return null;
+  const expected = crypto.createHmac("sha256", SESSION_SECRET).update(uid).digest("hex").slice(0, 24);
+  if (sig.length !== expected.length) return null;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected)) ? uid : null;
+  } catch {
+    return null;
+  }
+}
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password: string, stored: string): boolean {
+  const parts = stored.split(":");
+  if (parts.length !== 2) return false;
+  const [salt, hex] = parts;
+  try {
+    const derived = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(hex, "hex");
+    return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
-  // ─── Per-device user ID middleware ───
-  // Every visitor gets a stable anonymous id stored in the __Host-fb_uid cookie.
-  // Required prefix __Host- so the cookie survives the production cross-site proxy.
+  // ─── Per-device / authenticated user ID middleware ───
   const IS_PROD = process.env.NODE_ENV === "production";
-  // In production the published site is served via HTTPS through the proxy; require __Host- prefix and Secure+SameSite=None.
-  // In local dev (plain http) browsers reject Secure cookies; use a plain fallback name without the prefix.
   const COOKIE_NAME = IS_PROD ? "__Host-fb_uid" : "fb_uid";
+  const cookieAttrs = IS_PROD
+    ? `Max-Age=63072000; Path=/; HttpOnly; Secure; SameSite=None`
+    : `Max-Age=63072000; Path=/; HttpOnly; SameSite=Lax`;
+
+  function setAuthCookie(res: any, uid: string, signed = false) {
+    const val = signed ? signUid(uid) : uid;
+    res.setHeader("Set-Cookie", `${COOKIE_NAME}=${val}; ${cookieAttrs}`);
+  }
+
   app.use((req, res, next) => {
-    let uid = parseCookie(req.headers.cookie, COOKIE_NAME);
-    if (uid && !/^u_[a-f0-9]{24}$/.test(uid)) uid = null;
+    let uid = verifyCookieUid(parseCookie(req.headers.cookie, COOKIE_NAME));
     if (!uid) {
       uid = newUid();
-      const attrs = IS_PROD
-        ? `Max-Age=63072000; Path=/; Secure; SameSite=None`
-        : `Max-Age=63072000; Path=/; SameSite=Lax`;
-      res.setHeader("Set-Cookie", `${COOKIE_NAME}=${uid}; ${attrs}`);
+      setAuthCookie(res, uid, false);
     }
     (req as any).userId = uid;
     res.setHeader("x-fb-uid", uid);
     next();
+  });
+
+  // ─── Auth (Email + Password) ───
+  app.get("/api/auth/me", async (req, res) => {
+    const uid = (req as any).userId;
+    const acc = await storage.getUserByUserId(uid);
+    res.json({ authenticated: Boolean(acc), email: acc?.email || null, userId: uid });
+  });
+
+  app.post("/api/auth/signup", async (req, res) => {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ message: "Please enter a valid email address" });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters" });
+    }
+    const existing = await storage.getUserByEmail(email);
+    if (existing) {
+      return res.status(409).json({ message: "Email already registered — please log in" });
+    }
+    const currentUid = (req as any).userId;
+    const currentOwner = await storage.getUserByUserId(currentUid);
+    const targetUid = currentOwner ? newUid() : currentUid;
+    await storage.createUser({
+      userId: targetUid,
+      email,
+      passwordHash: hashPassword(password),
+      createdAt: today(),
+    });
+    setAuthCookie(res, targetUid, true);
+    res.json({ ok: true, email, userId: targetUid });
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password required" });
+    }
+    const user = await storage.getUserByEmail(email);
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+    setAuthCookie(res, user.userId, true);
+    res.json({ ok: true, email: user.email, userId: user.userId });
+  });
+
+  app.post("/api/auth/logout", (_req, res) => {
+    const freshUid = newUid();
+    setAuthCookie(res, freshUid, false);
+    res.json({ ok: true });
   });
 
   // ─── Health check ───
@@ -136,6 +233,25 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(await storage.upsertSubscription((req as any).userId, {
       plan, startedAt: now.toISOString(), expiresAt: expires.toISOString(), razorpayPaymentId: null,
     }));
+  });
+
+  // 2-Day Free Trial (once per user)
+  app.post("/api/subscription/trial", async (req, res) => {
+    const uid = (req as any).userId;
+    const existing = await storage.getSubscription(uid);
+    if (existing) {
+      return res.status(400).json({ message: "Free trial already used on this account" });
+    }
+    const now = new Date();
+    const expires = new Date(now);
+    expires.setDate(expires.getDate() + 2);
+    const saved = await storage.upsertSubscription(uid, {
+      plan: "trial",
+      startedAt: now.toISOString(),
+      expiresAt: expires.toISOString(),
+      razorpayPaymentId: "trial_2d",
+    });
+    res.json(saved);
   });
 
   // 30-Day Streak Free Membership Reward

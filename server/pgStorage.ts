@@ -19,6 +19,13 @@ export function createPgStorage(databaseUrl: string) {
     if (!readyPromise) {
       readyPromise = (async () => {
         await pool.query(`
+          CREATE TABLE IF NOT EXISTS users (
+            id SERIAL PRIMARY KEY,
+            user_id TEXT NOT NULL UNIQUE,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL
+          );
           CREATE TABLE IF NOT EXISTS profile (
             user_id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
@@ -130,6 +137,29 @@ export function createPgStorage(databaseUrl: string) {
   });
 
   const api = {
+    async getUserByEmail(email: string): Promise<{ userId: string; email: string; passwordHash: string } | undefined> {
+      await ensureTables();
+      const { rows } = await pool.query("SELECT user_id, email, password_hash FROM users WHERE LOWER(email) = LOWER($1)", [email]);
+      if (!rows[0]) return undefined;
+      return { userId: rows[0].user_id, email: rows[0].email, passwordHash: rows[0].password_hash };
+    },
+
+    async getUserByUserId(userId: string): Promise<{ userId: string; email: string } | undefined> {
+      await ensureTables();
+      const { rows } = await pool.query("SELECT user_id, email FROM users WHERE user_id = $1", [userId]);
+      if (!rows[0]) return undefined;
+      return { userId: rows[0].user_id, email: rows[0].email };
+    },
+
+    async createUser(u: { userId: string; email: string; passwordHash: string; createdAt: string }): Promise<{ userId: string; email: string }> {
+      await ensureTables();
+      const { rows } = await pool.query(
+        "INSERT INTO users (user_id, email, password_hash, created_at) VALUES ($1, $2, $3, $4) RETURNING user_id, email",
+        [u.userId, u.email.toLowerCase(), u.passwordHash, u.createdAt]
+      );
+      return { userId: rows[0].user_id, email: rows[0].email };
+    },
+
     async computeActiveStreak(userId: string): Promise<number> {
       await ensureTables();
       const activeDates = new Set<string>();
