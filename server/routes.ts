@@ -1,15 +1,15 @@
 import type { Express } from "express";
 import type { Server } from "node:http";
 import crypto from "node:crypto";
-import { storage } from "./storage";
+import { storage } from "./storage.js";
 import {
   insertProfileSchema,
   insertWeightEntrySchema,
   insertWorkoutLogSchema,
   insertDietEntrySchema,
   insertBodyMeasurementSchema,
-} from "../shared/schema";
-import { calcNutritionTargets } from "../shared/nutrition";
+} from "../shared/schema.js";
+import { calcNutritionTargets } from "../shared/nutrition.js";
 import { z } from "zod";
 
 function today() {

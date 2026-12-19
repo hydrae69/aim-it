@@ -1,15 +1,15 @@
 import {
   profile, subscription, weightEntries, stepEntries, workoutLog, dietEntries, waterEntries, bodyMeasurements, customPlans, workoutSets,
-} from "../shared/schema";
+} from "../shared/schema.js";
 import type {
   Profile, InsertProfile, Subscription, InsertSubscription,
   WeightEntry, InsertWeightEntry, StepEntry,
   WorkoutLog, InsertWorkoutLog, DietEntry, InsertDietEntry,
   WaterEntry, BodyMeasurement, InsertBodyMeasurement,
   CustomPlan, InsertCustomPlan, WorkoutSet, InsertWorkoutSet,
-} from "../shared/schema";
+} from "../shared/schema.js";
 import { eq, and, desc } from "drizzle-orm";
-import { createPgStorage } from "./pgStorage";
+import { createPgStorage } from "./pgStorage.js";
 
 export type StorageBackend = ReturnType<typeof createPgStorage>;
 
