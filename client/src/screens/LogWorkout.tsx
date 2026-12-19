@@ -4,6 +4,7 @@ import { Trophy, Check } from "lucide-react";
 import { T, G, BG, CARD, C2, MUTED, MUTED2, BORDER, TEXT } from "../constants";
 import { apiJson } from "../lib/api";
 import { queryClient } from "../lib/queryClient";
+import { ExerciseAnimation } from "../components/ExerciseAnimation";
 
 export function LogWorkout({ plan, setScreen, onComplete }: any) {
   const [exIdx, setExIdx] = useState(0);
@@ -125,7 +126,11 @@ export function LogWorkout({ plan, setScreen, onComplete }: any) {
                 </div>
               ))}
             </div>
-            <div style={{ fontSize: 12, color: MUTED2, marginBottom: 16 }}>Set {setsDone + 1} of {ex.sets}</div>
+            <div style={{ fontSize: 12, color: MUTED2, marginBottom: 14 }}>Set {setsDone + 1} of {ex.sets}</div>
+
+            <div style={{ marginBottom: 14, textAlign: "left" }}>
+              <ExerciseAnimation name={ex.name} height={66} />
+            </div>
 
             {/* Progressive overload weight + reps inputs */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, textAlign: "left" }}>
