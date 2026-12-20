@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Camera, Moon, Sun, Sliders, Crown, LifeBuoy, ShieldCheck, Flame, Dumbbell, Scale, Trash2 } from "lucide-react";
+import { Camera, Moon, Sun, Sliders, Crown, LifeBuoy, ShieldCheck, Flame, Dumbbell, Scale, Trash2, ArrowLeft, X } from "lucide-react";
 import { calcNutritionTargets } from "@shared/nutrition";
 import { T, G, CARD, C2, MUTED, MUTED2, BLUE, ORANGE, RED, calcBMI, bmiInfo, initials, today } from "../constants";
 import { apiJson } from "../lib/api";
@@ -141,8 +141,53 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
         : "Monthly · ₹300/month";
 
   return (
-    <div style={{ padding: "20px 20px 28px" }}>
+    <div style={{ padding: "16px 20px 28px" }}>
       <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarChange} />
+
+      {/* Top Navigation Bar with Back & Close */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+        <button
+          type="button"
+          data-testid="button-profile-back"
+          onClick={() => setScreen("home")}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            background: "var(--fb-card)",
+            border: "1px solid var(--fb-border)",
+            borderRadius: 10,
+            padding: "7px 11px",
+            color: "var(--fb-text)",
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          <ArrowLeft size={15} /> Back
+        </button>
+        <div style={{ fontSize: 15, fontWeight: 800, color: "var(--fb-text)" }}>Profile & Settings</div>
+        <button
+          type="button"
+          data-testid="button-profile-close"
+          aria-label="Close profile"
+          onClick={() => setScreen("home")}
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 10,
+            background: "var(--fb-card)",
+            border: "1px solid var(--fb-border)",
+            color: "var(--fb-text-2)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+          }}
+        >
+          <X size={16} />
+        </button>
+      </div>
 
       {/* Aesthetic Member Hero Card */}
       <div

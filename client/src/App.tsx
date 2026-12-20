@@ -175,9 +175,29 @@ function AppInner() {
   const stepGoal = 8000;
 
   const setScreen = (s: ScreenName) => {
-    setScreenState(s);
+    setScreenState((prev) => {
+      if (prev !== s) {
+        try {
+          window.history.pushState({ fbScreen: s }, "");
+        } catch {}
+      }
+      return s;
+    });
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   };
+
+  useEffect(() => {
+    try {
+      window.history.replaceState({ fbScreen: "home" }, "");
+    } catch {}
+    const onPop = (e: PopStateEvent) => {
+      const target = (e.state?.fbScreen as ScreenName) || "home";
+      setScreenState(target);
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   const handleOnboard = async (form: any) => {
     await apiJson("POST", "/api/profile", form);
