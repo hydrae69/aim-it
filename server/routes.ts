@@ -200,7 +200,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json((await storage.getProfile((req as any).userId)) || null);
   });
   app.post("/api/profile", async (req, res) => {
-    const data = (insertProfileSchema.omit({ userId: true } as any) as any).partial({ joinedAt: true, streak: true, workouts: true, stepGoal: true, gender: true, activityLevel: true, targetWeight: true, targetWeeks: true }).parse({
+    const data = (insertProfileSchema.omit({ userId: true } as any) as any).partial({ joinedAt: true, streak: true, workouts: true, stepGoal: true, gender: true, activityLevel: true, targetWeight: true, targetWeeks: true, avatarUrl: true, customCalories: true }).parse({
       ...req.body,
       joinedAt: req.body.joinedAt || today(),
     });
@@ -845,6 +845,27 @@ Return ONLY valid JSON, no markdown:
       console.error("nudge", e);
       res.status(500).json({ message: e?.message || "ai error" });
     }
+  });
+
+  // ─── Customer Support / Bug Reports ───
+  app.get("/api/support", async (req, res) => {
+    res.json(await storage.getSupportTickets((req as any).userId));
+  });
+  app.post("/api/support", async (req, res) => {
+    const category = String(req.body?.category || "bug").slice(0, 32);
+    const subject = String(req.body?.subject || "").trim().slice(0, 120);
+    const message = String(req.body?.message || "").trim().slice(0, 2000);
+    if (!subject || !message) {
+      return res.status(400).json({ message: "Please enter a subject and describe the issue" });
+    }
+    const saved = await storage.addSupportTicket((req as any).userId, {
+      category,
+      subject,
+      message,
+      status: "open",
+      createdAt: today(),
+    });
+    res.json(saved);
   });
 
   app.get("/api/config", (_req, res) => {

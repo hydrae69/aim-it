@@ -1,5 +1,5 @@
 import {
-  users, profile, subscription, weightEntries, stepEntries, workoutLog, dietEntries, waterEntries, bodyMeasurements, customPlans, workoutSets,
+  users, profile, subscription, weightEntries, stepEntries, workoutLog, dietEntries, waterEntries, bodyMeasurements, customPlans, workoutSets, supportTickets,
 } from "../shared/schema.js";
 import type {
   Profile, InsertProfile, Subscription, InsertSubscription,
@@ -7,6 +7,7 @@ import type {
   WorkoutLog, InsertWorkoutLog, DietEntry, InsertDietEntry,
   WaterEntry, BodyMeasurement, InsertBodyMeasurement,
   CustomPlan, InsertCustomPlan, WorkoutSet, InsertWorkoutSet,
+  SupportTicket, InsertSupportTicket,
 } from "../shared/schema.js";
 import { eq, and, desc } from "drizzle-orm";
 import { createPgStorage } from "./pgStorage.js";
@@ -44,7 +45,9 @@ async function createSqliteStorage(): Promise<StorageBackend> {
       joined_at TEXT NOT NULL,
       streak INTEGER NOT NULL DEFAULT 0,
       workouts INTEGER NOT NULL DEFAULT 0,
-      step_goal INTEGER NOT NULL DEFAULT 10000
+      step_goal INTEGER NOT NULL DEFAULT 10000,
+      avatar_url TEXT,
+      custom_calories INTEGER
     );
     CREATE TABLE IF NOT EXISTS subscription (
       user_id TEXT PRIMARY KEY,
@@ -121,6 +124,15 @@ async function createSqliteStorage(): Promise<StorageBackend> {
       reps INTEGER NOT NULL DEFAULT 0,
       timestamp INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS support_tickets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'bug',
+      subject TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at TEXT NOT NULL
+    );
   `);
 
   function ensureUserIdColumn(table: string) {
@@ -143,6 +155,12 @@ async function createSqliteStorage(): Promise<StorageBackend> {
   }
   if (!profCols.some((c) => c.name === "target_weeks")) {
     sqlite.exec(`ALTER TABLE profile ADD COLUMN target_weeks INTEGER NOT NULL DEFAULT 12`);
+  }
+  if (!profCols.some((c) => c.name === "avatar_url")) {
+    sqlite.exec(`ALTER TABLE profile ADD COLUMN avatar_url TEXT`);
+  }
+  if (!profCols.some((c) => c.name === "custom_calories")) {
+    sqlite.exec(`ALTER TABLE profile ADD COLUMN custom_calories INTEGER`);
   }
 
   const db = drizzle(sqlite);
@@ -344,6 +362,14 @@ async function createSqliteStorage(): Promise<StorageBackend> {
       }
       return prs;
     },
+
+    async getSupportTickets(userId: string): Promise<SupportTicket[]> {
+      return db.select().from(supportTickets).where(eq(supportTickets.userId, userId)).orderBy(desc(supportTickets.id)).all();
+    },
+
+    async addSupportTicket(userId: string, t: Omit<InsertSupportTicket, "userId">): Promise<SupportTicket> {
+      return db.insert(supportTickets).values({ ...t, userId } as InsertSupportTicket).returning().get();
+    },
   };
 
   return api;
@@ -389,4 +415,6 @@ export const storage: StorageBackend = {
   getWorkoutSets: async (userId) => (await getBackend()).getWorkoutSets(userId),
   addWorkoutSet: async (userId, s) => (await getBackend()).addWorkoutSet(userId, s),
   getExercisePRs: async (userId) => (await getBackend()).getExercisePRs(userId),
+  getSupportTickets: async (userId) => (await getBackend()).getSupportTickets(userId),
+  addSupportTicket: async (userId, t) => (await getBackend()).addSupportTicket(userId, t),
 };

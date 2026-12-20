@@ -11,6 +11,7 @@ export interface NutritionProfileInput {
   activityLevel?: string | null;
   targetWeight?: number | string | null;
   targetWeeks?: number | string | null;
+  customCalories?: number | string | null;
   joinedAt?: string | null;
 }
 
@@ -26,6 +27,7 @@ export interface NutritionTargets {
   currentWeek: number;
   weeklyKgPace: number;
   dailyDelta: number;
+  isCustomCalories: boolean;
 }
 
 const ACTIVITY_MULTIPLIER: Record<ActivityLevel, number> = {
@@ -81,8 +83,12 @@ export function calcNutritionTargets(p: NutritionProfileInput | null | undefined
   }
 
   const rawCal = Math.max(1300, tdee + dailyDelta);
-  const calTarget = Math.round(rawCal / 10) * 10;
-  const weeklyKgPace = Math.round(((dailyDelta * 7) / 7700) * 100) / 100;
+  const autoCalTarget = Math.round(rawCal / 10) * 10;
+  const parsedCustom = Number(p?.customCalories);
+  const isCustomCalories = Number.isFinite(parsedCustom) && parsedCustom >= 900 && parsedCustom <= 6000;
+  const calTarget = isCustomCalories ? Math.round(parsedCustom) : autoCalTarget;
+  const effectiveDelta = isCustomCalories ? calTarget - tdee : dailyDelta;
+  const weeklyKgPace = Math.round(((effectiveDelta * 7) / 7700) * 100) / 100;
 
   const proteinPerKg = goal === "gain" ? 2.0 : goal === "lose" ? 1.9 : 1.8;
   const proteinTarget = Math.round(weight * proteinPerKg);
@@ -101,6 +107,7 @@ export function calcNutritionTargets(p: NutritionProfileInput | null | undefined
     targetWeeks,
     currentWeek,
     weeklyKgPace,
-    dailyDelta,
+    dailyDelta: effectiveDelta,
+    isCustomCalories,
   };
 }

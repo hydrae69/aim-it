@@ -27,6 +27,8 @@ export const profile = sqliteTable("profile", {
   streak: integer("streak").notNull().default(0),
   workouts: integer("workouts").notNull().default(0),
   stepGoal: integer("step_goal").notNull().default(10000),
+  avatarUrl: text("avatar_url"),
+  customCalories: integer("custom_calories"),
 });
 
 export const subscription = sqliteTable("subscription", {
@@ -113,6 +115,16 @@ export const workoutSets = sqliteTable("workout_sets", {
   timestamp: integer("timestamp").notNull(),
 });
 
+export const supportTickets = sqliteTable("support_tickets", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: text("user_id").notNull(),
+  category: text("category").notNull().default("bug"),
+  subject: text("subject").notNull(),
+  message: text("message").notNull(),
+  status: text("status").notNull().default("open"),
+  createdAt: text("created_at").notNull(),
+});
+
 // Insert schemas
 export const insertProfileSchema = createInsertSchema(profile);
 export const insertSubscriptionSchema = createInsertSchema(subscription);
@@ -124,6 +136,7 @@ export const insertWaterEntrySchema = createInsertSchema(waterEntries);
 export const insertBodyMeasurementSchema = createInsertSchema(bodyMeasurements).omit({ id: true });
 export const insertCustomPlanSchema = createInsertSchema(customPlans).omit({ id: true });
 export const insertWorkoutSetSchema = createInsertSchema(workoutSets).omit({ id: true });
+export const insertSupportTicketSchema = createInsertSchema(supportTickets).omit({ id: true });
 
 // Types
 export type Profile = typeof profile.$inferSelect;
@@ -146,4 +159,6 @@ export type CustomPlan = typeof customPlans.$inferSelect;
 export type InsertCustomPlan = z.infer<typeof insertCustomPlanSchema>;
 export type WorkoutSet = typeof workoutSets.$inferSelect;
 export type InsertWorkoutSet = z.infer<typeof insertWorkoutSetSchema>;
+export type SupportTicket = typeof supportTickets.$inferSelect;
+export type InsertSupportTicket = z.infer<typeof insertSupportTicketSchema>;
 export type UserAccount = typeof users.$inferSelect;

@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { Bell, Sun, Moon, Flame, Play, ChevronRight, Droplet, Footprints, Plus, Minus, TrendingUp, TrendingDown, Activity, Sparkles, RefreshCw } from "lucide-react";
+import { Bell, Flame, Play, ChevronRight, Droplet, Footprints, Plus, Minus, TrendingUp, TrendingDown, Activity, Sparkles, RefreshCw } from "lucide-react";
 import { LineChart, Line, ResponsiveContainer } from "recharts";
 import { calcNutritionTargets } from "@shared/nutrition";
 import { apiJson } from "../lib/api";
 import { queryClient } from "../lib/queryClient";
-import { useTheme } from "../App";
 import { GoalTimelineFields } from "../components/GoalTimelineFields";
 import { NotificationPanel, NotificationToast, AppNotification } from "../components/NotificationPanel";
 import {
@@ -89,12 +88,11 @@ function MacroBar({ label, val, target, color }: any) {
 }
 
 export function Dashboard({ profile, log, water, setWater, setScreen, setViewPlan, dietEntries, steps, stepGoal, subscription, weightEntries, selectedDate, setSelectedDate }: any) {
-  const { theme, toggle } = useTheme();
   const bmiVal = calcBMI(profile.weight, profile.height);
   const bmi = bmiInfo(bmiVal);
   const dayIdx = new Date().getDay();
   const suggested = DAY_PLAN[dayIdx] ? PLANS.find((p) => p.id === DAY_PLAN[dayIdx]) : null;
-  const { calTarget, proteinTarget, carbTarget, fatTarget, targetWeight, targetWeeks, currentWeek, weeklyKgPace } = calcNutritionTargets(profile);
+  const { calTarget, proteinTarget, carbTarget, fatTarget, targetWeight, targetWeeks, currentWeek, weeklyKgPace, isCustomCalories } = calcNutritionTargets(profile);
   const totCal = r1(dietEntries.reduce((a: number, e: any) => a + e.cal, 0));
   const totP = r1(dietEntries.reduce((a: number, e: any) => a + e.protein, 0));
   const totC = r1(dietEntries.reduce((a: number, e: any) => a + e.carbs, 0));
@@ -396,9 +394,14 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
                 alignItems: "center",
                 justifyContent: "center",
                 letterSpacing: 0.4,
+                overflow: "hidden",
               }}
             >
-              {initials(profile.name).toUpperCase()}
+              {profile.avatarUrl ? (
+                <img src={profile.avatarUrl} alt={profile.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              ) : (
+                initials(profile.name).toUpperCase()
+              )}
             </div>
             <div>
               <div style={{ fontSize: 11, color: "var(--fb-muted)", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase" }}>
@@ -476,25 +479,6 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
                   {unreadCount}
                 </span>
               )}
-            </button>
-            <button
-              data-testid="button-theme-toggle"
-              aria-label="Toggle theme"
-              onClick={toggle}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
-                background: "var(--fb-card-soft)",
-                border: "1px solid var(--fb-border)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                color: "var(--fb-text-2)",
-              }}
-            >
-              {theme === "dark" ? <Sun size={16} strokeWidth={2} /> : <Moon size={16} strokeWidth={2} />}
             </button>
           </div>
         </div>
@@ -726,7 +710,9 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
               <div style={{ fontSize: 13, color: "var(--fb-text-2)", marginTop: 2 }}>
                 Goal <span className="fb-num" style={{ color: "var(--fb-text)", fontWeight: 800 }}>{calTarget.toLocaleString()}</span> kcal
                 <span style={{ fontSize: 11.5, color: "var(--fb-muted)", marginLeft: 6 }}>
-                  ({weeklyKgPace === 0 ? "Maintain" : `${weeklyKgPace > 0 ? "+" : ""}${weeklyKgPace} kg/wk`} → {targetWeight} kg)
+                  {isCustomCalories
+                    ? `(Custom · ${weeklyKgPace === 0 ? "Maintain" : `${weeklyKgPace > 0 ? "+" : ""}${weeklyKgPace} kg/wk`})`
+                    : `(${weeklyKgPace === 0 ? "Maintain" : `${weeklyKgPace > 0 ? "+" : ""}${weeklyKgPace} kg/wk`} → ${targetWeight} kg)`}
                 </span>
               </div>
             </div>

@@ -5,6 +5,7 @@ import type {
   WorkoutLog, InsertWorkoutLog, DietEntry, InsertDietEntry,
   WaterEntry, BodyMeasurement, InsertBodyMeasurement,
   CustomPlan, InsertCustomPlan, WorkoutSet, InsertWorkoutSet,
+  SupportTicket, InsertSupportTicket,
 } from "../shared/schema.js";
 
 export function createPgStorage(databaseUrl: string) {
@@ -117,10 +118,21 @@ export function createPgStorage(databaseUrl: string) {
             reps INTEGER NOT NULL DEFAULT 0,
             timestamp BIGINT NOT NULL
           );
+          CREATE TABLE IF NOT EXISTS support_tickets (
+            id SERIAL PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'bug',
+            subject TEXT NOT NULL,
+            message TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            created_at TEXT NOT NULL
+          );
         `);
         await pool.query(`
           ALTER TABLE profile ADD COLUMN IF NOT EXISTS target_weight DOUBLE PRECISION;
           ALTER TABLE profile ADD COLUMN IF NOT EXISTS target_weeks INTEGER NOT NULL DEFAULT 12;
+          ALTER TABLE profile ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+          ALTER TABLE profile ADD COLUMN IF NOT EXISTS custom_calories INTEGER;
         `);
       })();
     }
@@ -142,6 +154,8 @@ export function createPgStorage(databaseUrl: string) {
     streak: Number(r.streak || 0),
     workouts: Number(r.workouts || 0),
     stepGoal: Number(r.step_goal || 10000),
+    avatarUrl: r.avatar_url || null,
+    customCalories: r.custom_calories !== null && r.custom_calories !== undefined ? Number(r.custom_calories) : null,
   });
 
   const api = {
@@ -217,8 +231,8 @@ export function createPgStorage(databaseUrl: string) {
     async upsertProfile(userId: string, p: Omit<InsertProfile, "userId">): Promise<Profile> {
       await ensureTables();
       const { rows } = await pool.query(
-        `INSERT INTO profile (user_id, name, age, weight, height, goal, target_weight, target_weeks, gender, activity_level, joined_at, streak, workouts, step_goal)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        `INSERT INTO profile (user_id, name, age, weight, height, goal, target_weight, target_weeks, gender, activity_level, joined_at, streak, workouts, step_goal, avatar_url, custom_calories)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
          ON CONFLICT (user_id) DO UPDATE SET
            name = EXCLUDED.name,
            age = EXCLUDED.age,
@@ -232,13 +246,16 @@ export function createPgStorage(databaseUrl: string) {
            joined_at = EXCLUDED.joined_at,
            streak = EXCLUDED.streak,
            workouts = EXCLUDED.workouts,
-           step_goal = EXCLUDED.step_goal
+           step_goal = EXCLUDED.step_goal,
+           avatar_url = EXCLUDED.avatar_url,
+           custom_calories = EXCLUDED.custom_calories
          RETURNING *`,
         [
           userId, p.name, p.age, p.weight, p.height, p.goal,
           (p as any).targetWeight ?? null, (p as any).targetWeeks ?? 12,
           (p as any).gender || "male", (p as any).activityLevel || "moderate",
           p.joinedAt, p.streak ?? 0, p.workouts ?? 0, p.stepGoal ?? 10000,
+          (p as any).avatarUrl ?? null, (p as any).customCalories ?? null,
         ]
       );
       return mapProfile(rows[0]);
@@ -488,6 +505,42 @@ export function createPgStorage(databaseUrl: string) {
         }
       }
       return prs;
+    },
+
+    async getSupportTickets(userId: string): Promise<SupportTicket[]> {
+      await ensureTables();
+      const { rows } = await pool.query(
+        "SELECT * FROM support_tickets WHERE user_id = $1 ORDER BY id DESC",
+        [userId]
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        userId: r.user_id,
+        category: r.category,
+        subject: r.subject,
+        message: r.message,
+        status: r.status,
+        createdAt: r.created_at,
+      }));
+    },
+
+    async addSupportTicket(userId: string, t: Omit<InsertSupportTicket, "userId">): Promise<SupportTicket> {
+      await ensureTables();
+      const { rows } = await pool.query(
+        `INSERT INTO support_tickets (user_id, category, subject, message, status, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+        [userId, t.category || "bug", t.subject, t.message, t.status || "open", t.createdAt]
+      );
+      const r = rows[0];
+      return {
+        id: r.id,
+        userId: r.user_id,
+        category: r.category,
+        subject: r.subject,
+        message: r.message,
+        status: r.status,
+        createdAt: r.created_at,
+      };
     },
   };
 
