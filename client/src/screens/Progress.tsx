@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { TrendingUp, Footprints, ChevronRight } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { T, G, CARD, C2, MUTED, MUTED2, BLUE, ORANGE, today, r1 } from "../constants";
+import { T, G, CARD, C2, MUTED, MUTED2, BLUE, ORANGE, today, localIso, r1 } from "../constants";
 import { apiJson } from "../lib/api";
 
 function fmtDateShort(d: string) {
@@ -12,7 +12,7 @@ function fmtDateShort(d: string) {
 function daysAgoIso(daysAgo: number) {
   const d = new Date();
   d.setDate(d.getDate() - daysAgo);
-  return d.toISOString().split("T")[0];
+  return localIso(d);
 }
 
 export function Progress({ profile, log, weightEntries, stepEntries, reloadWeight, setScreen }: any) {

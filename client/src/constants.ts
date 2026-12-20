@@ -319,7 +319,10 @@ export const T = {
   } as React.CSSProperties,
 };
 
-export function today() { return new Date().toISOString().split("T")[0]; }
+export function localIso(d: Date = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+export function today() { return localIso(new Date()); }
 export function calcBMI(w: number, h: number) { return (w / ((h / 100) * (h / 100))).toFixed(1); }
 export function bmiInfo(b: string | number) {
   const n = parseFloat(String(b));

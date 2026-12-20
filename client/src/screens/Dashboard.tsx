@@ -27,6 +27,8 @@ import {
   clamp,
   dayGreet,
   initials,
+  today,
+  localIso,
 } from "../constants";
 
 function Ring({ size = 132, stroke = 12, pct, color = "var(--fb-primary)", track = "var(--fb-card-soft)", children }: any) {
@@ -120,7 +122,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
   const [goalWeightInput, setGoalWeightInput] = useState<string>(profile.targetWeight != null ? String(profile.targetWeight) : String(targetWeight));
   const [goalWeeksInput, setGoalWeeksInput] = useState<number>(profile.targetWeeks || 12);
   const [savingGoal, setSavingGoal] = useState(false);
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = today();
   const workoutsToday = (log || []).filter((w: any) => w.date === todayStr).length;
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -150,7 +152,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
       if (prevW) {
         const yesterdayDate = new Date();
         yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-        const yIso = yesterdayDate.toISOString().split("T")[0];
+        const yIso = localIso(yesterdayDate);
         const whenLabel = prevW.date === yIso ? "Yesterday" : "Last check-in";
         list.push({
           id: "weight-checkin",
