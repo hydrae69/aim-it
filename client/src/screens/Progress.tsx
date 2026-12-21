@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { TrendingUp, Footprints, ChevronRight } from "lucide-react";
+import { TrendingUp, Footprints, ChevronRight, Sparkles } from "lucide-react";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { calcNutritionTargets } from "@shared/nutrition";
 import { T, G, CARD, C2, MUTED, MUTED2, BLUE, ORANGE, today, localIso, r1 } from "../constants";
 import { apiJson } from "../lib/api";
+import { queryClient } from "../lib/queryClient";
 
 function fmtDateShort(d: string) {
   const dt = new Date(d);
@@ -20,6 +22,10 @@ export function Progress({ profile, log, weightEntries, stepEntries, reloadWeigh
   const [wInput, setWInput] = useState<string>(String(profile?.weight || ""));
   const [dateInput, setDateInput] = useState<string>(today());
   const [saving, setSaving] = useState(false);
+  const [adjustBusy, setAdjustBusy] = useState(false);
+  const [adjustDone, setAdjustDone] = useState<string | null>(null);
+  const [aiInsight, setAiInsight] = useState<string | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
 
   const sorted = useMemo(() => [...(weightEntries || [])].sort((a: any, b: any) => a.date.localeCompare(b.date)), [weightEntries]);
   const chartData = sorted.map((w: any) => ({ date: fmtDateShort(w.date), kg: w.weightKg, full: w.date }));
@@ -97,6 +103,75 @@ export function Progress({ profile, log, weightEntries, stepEntries, reloadWeigh
     return arr;
   }, [stepEntries]);
 
+  const { calTarget } = calcNutritionTargets(profile);
+  const weekCutoff = daysAgoIso(7);
+  const prevRefWeight = sorted.filter((w: any) => w.date <= weekCutoff).slice(-1)[0] || (sorted.length >= 2 ? sorted[0] : null);
+  const weekWeightDelta = latest && prevRefWeight && latest.id !== prevRefWeight.id ? r1(latest.weightKg - prevRefWeight.weightKg) : 0;
+
+  const weeklyCheck = useMemo(() => {
+    const goal = profile?.goal || "fit";
+    if (goal === "lose" && sorted.length >= 2 && weekWeightDelta >= 0 && calTarget > 1350) {
+      return {
+        status: "plateau",
+        headline: "Weight plateau detected",
+        summary: `Scale stayed at ${weekWeightDelta >= 0 ? "+" : ""}${weekWeightDelta} kg over the last week. Lowering by 150 kcal/day can restart steady fat loss.`,
+        suggestedCal: Math.max(1300, calTarget - 150),
+      };
+    }
+    if (goal === "lose" && weekWeightDelta < -1.2) {
+      return {
+        status: "too_fast",
+        headline: "Losing a bit too fast",
+        summary: `You dropped ${Math.abs(weekWeightDelta)} kg recently. Adding +150 kcal/day helps protect muscle & energy.`,
+        suggestedCal: calTarget + 150,
+      };
+    }
+    if (goal === "gain" && sorted.length >= 2 && weekWeightDelta <= 0) {
+      return {
+        status: "stalled_gain",
+        headline: "Muscle gain stalled",
+        summary: `Weight stayed flat (${weekWeightDelta} kg). Adding +150 kcal/day fuels lean mass gains.`,
+        suggestedCal: calTarget + 150,
+      };
+    }
+    return {
+      status: "on_track",
+      headline: "On track this week",
+      summary: `${stats.thisWorkouts} workouts & ${stats.thisStepsAvg.toLocaleString()} avg steps/day. Keep your daily target at ${calTarget.toLocaleString()} kcal.`,
+      suggestedCal: null as number | null,
+    };
+  }, [profile?.goal, sorted.length, weekWeightDelta, calTarget, stats.thisWorkouts, stats.thisStepsAvg]);
+
+  const applyCalorieAdjust = async (newCal: number) => {
+    setAdjustBusy(true);
+    try {
+      const updated = await apiJson("PATCH", "/api/profile", { customCalories: newCal });
+      if (updated) queryClient.setQueryData(["/api/profile"], updated);
+      await queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
+      setAdjustDone(`Updated daily target to ${newCal.toLocaleString()} kcal`);
+    } finally {
+      setAdjustBusy(false);
+    }
+  };
+
+  const fetchWeeklyAi = async () => {
+    setAiBusy(true);
+    try {
+      const res = await apiJson<{ insight: string }>("POST", "/api/ai/weekly-review", {
+        profile,
+        weightDelta: weekWeightDelta,
+        workoutsThisWeek: stats.thisWorkouts,
+        avgSteps: stats.thisStepsAvg,
+        status: weeklyCheck.status,
+      });
+      if (res?.insight) setAiInsight(res.insight);
+    } catch {
+      setAiInsight("Stay consistent with your protein target and daily steps — check back after your next weight log.");
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
   return (
     <div style={{ padding: "24px 20px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
@@ -107,6 +182,41 @@ export function Progress({ profile, log, weightEntries, stepEntries, reloadWeigh
         <div style={{ width: 40, height: 40, borderRadius: 12, background: "var(--fb-primary-soft)", color: G, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <TrendingUp size={18} />
         </div>
+      </div>
+
+      {/* Weekly Check-in & Plateau Adjuster */}
+      <div style={{ ...T.card, padding: 18, border: "1.5px solid color-mix(in srgb, var(--fb-primary) 35%, var(--fb-border))" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: G, fontWeight: 800, letterSpacing: "0.06em" }}>
+            <Sparkles size={13} /> WEEKLY CHECK-IN & ADJUSTER
+          </div>
+          <button
+            type="button"
+            disabled={aiBusy}
+            onClick={fetchWeeklyAi}
+            style={{ background: "var(--fb-primary-soft)", color: G, border: "none", borderRadius: 8, padding: "4px 9px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+          >
+            {aiBusy ? "Thinking…" : "AI Tip"}
+          </button>
+        </div>
+        <div style={{ fontSize: 15, fontWeight: 800, color: "var(--fb-text)", marginBottom: 4 }}>{weeklyCheck.headline}</div>
+        <div style={{ fontSize: 12.5, color: MUTED2, lineHeight: 1.45 }}>{weeklyCheck.summary}</div>
+        {aiInsight && (
+          <div style={{ marginTop: 10, padding: "9px 11px", background: C2, borderRadius: 10, fontSize: 12, color: "var(--fb-text)", lineHeight: 1.45 }}>
+            {aiInsight}
+          </div>
+        )}
+        {weeklyCheck.suggestedCal && !adjustDone && (
+          <button
+            type="button"
+            disabled={adjustBusy}
+            onClick={() => applyCalorieAdjust(weeklyCheck.suggestedCal!)}
+            style={{ ...T.btn, marginTop: 10, padding: "10px 14px", fontSize: 12.5, opacity: adjustBusy ? 0.6 : 1 }}
+          >
+            {adjustBusy ? "Updating…" : `Apply ${weeklyCheck.suggestedCal.toLocaleString()} kcal/day`}
+          </button>
+        )}
+        {adjustDone && <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: G }}>{adjustDone}</div>}
       </div>
 
       {/* Weight card */}

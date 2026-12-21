@@ -811,6 +811,84 @@ Rules:
     }
   });
 
+  // Nutrition Label / Packaged Food Scanner
+  app.post("/api/ai/scan-label", async (req, res) => {
+    if (!AI_PROVIDER) return res.status(503).json({ message: "AI not configured — set GEMINI_API_KEY on the server", configured: false });
+    const { imageBase64, mimeType } = req.body || {};
+    if (typeof imageBase64 !== "string" || !imageBase64) {
+      return res.status(400).json({ message: "imageBase64 required" });
+    }
+    if (AI_PROVIDER !== "gemini") {
+      return res.status(503).json({ message: "Label scanning requires GEMINI_API_KEY", configured: false });
+    }
+
+    const sys = `You are a nutrition label OCR & macro parser for Indian & global packaged foods.
+Read the nutrition facts table (and product name if visible) from the image.
+Return ONLY a valid JSON object, no markdown, no backticks:
+{"name":"Product Name","emoji":"📦","servingGrams":30,"per100g":{"cal":380,"protein":12,"carbs":62,"fat":8}}
+Rules:
+- Convert all macros to per 100g/100ml so the app can scale by any weight. If the label only shows per serving (e.g. 30g), scale up to per 100g accurately.
+- servingGrams is the single serving size on the pack (default 30 or 100 if unclear).`;
+
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_KEY}`;
+      const body = {
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: [{
+          role: "user",
+          parts: [
+            { text: "Extract the product name, serving size in grams, and nutrition per 100g from this nutrition facts label." },
+            { inlineData: { mimeType: mimeType || "image/jpeg", data: imageBase64 } },
+          ],
+        }],
+        generationConfig: { maxOutputTokens: 450, temperature: 0.1 },
+      };
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error(`gemini ${r.status}: ${await r.text()}`);
+      const data: any = await r.json();
+      const textOut = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") || "{}";
+      const clean = textOut.replace(/```json|```/g, "").trim();
+      let parsed: any = {};
+      try { parsed = JSON.parse(clean); } catch { parsed = {}; }
+      const p100 = parsed.per100g || {};
+      res.json({
+        name: String(parsed.name || "Packaged Food").slice(0, 60),
+        emoji: String(parsed.emoji || "📦").slice(0, 4),
+        servingGrams: Math.max(5, Math.round(Number(parsed.servingGrams) || 100)),
+        cal: Math.max(0, Math.round(Number(p100.cal) || 0)),
+        protein: Math.max(0, Math.round((Number(p100.protein) || 0) * 10) / 10),
+        carbs: Math.max(0, Math.round((Number(p100.carbs) || 0) * 10) / 10),
+        fat: Math.max(0, Math.round((Number(p100.fat) || 0) * 10) / 10),
+      });
+    } catch (e: any) {
+      console.error("scan-label", e);
+      res.status(500).json({ message: e?.message || "ai error" });
+    }
+  });
+
+  // Weekly Progress Review & Plateau Insight
+  app.post("/api/ai/weekly-review", async (req, res) => {
+    if (!AI_PROVIDER) return res.status(503).json({ message: "AI not configured", configured: false });
+    const { profile: prof, weightDelta, workoutsThisWeek, avgSteps, status } = req.body || {};
+    const { calTarget, proteinTarget, targetWeight } = calcNutritionTargets(prof);
+    const sys = `You are FitBharat's Indian fitness coach giving a concise weekly Sunday check-in.
+Give 2 short, practical sentences (max 45 words total) based on the user's 7-day progress and plateau status. No markdown.`;
+    const userMsg = `Goal=${prof?.goal || "fit"}, TargetWeight=${targetWeight}kg, DailyTarget=${calTarget} kcal & ${proteinTarget}g protein. 7-day weight change=${weightDelta}kg, Workouts=${workoutsThisWeek}, AvgSteps=${avgSteps}/day, Status=${status}.`;
+    try {
+      let text = "";
+      if (AI_PROVIDER === "gemini") {
+        text = await callGemini({ system: sys, messages: [{ role: "user", content: userMsg }], maxTokens: 180 });
+      } else {
+        const data: any = await callAnthropic({ model: "claude-sonnet-4-20250514", max_tokens: 180, system: sys, messages: [{ role: "user", content: userMsg }] });
+        text = data?.content?.find?.((c: any) => c.type === "text")?.text || "";
+      }
+      res.json({ insight: text.trim() });
+    } catch (e: any) {
+      console.error("weekly-review", e);
+      res.status(500).json({ message: e?.message || "ai error" });
+    }
+  });
+
   // Proactive Daily Coach Nudge
   app.post("/api/ai/nudge", async (req, res) => {
     if (!AI_PROVIDER) return res.status(503).json({ message: "AI not configured", configured: false });

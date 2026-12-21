@@ -52,11 +52,14 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
   const [suggestedPlan, setSuggestedPlan] = useState<{ summary: string; meals: any[] } | null>(null);
   const [loggedIdx, setLoggedIdx] = useState<number[]>([]);
   const [snapOpen, setSnapOpen] = useState(false);
+  const [snapMode, setSnapMode] = useState<"meal" | "label">("meal");
   const [snapNote, setSnapNote] = useState("");
   const [snapMeal, setSnapMeal] = useState("Lunch");
   const [snapLoading, setSnapLoading] = useState(false);
   const [snapError, setSnapError] = useState<string | null>(null);
   const [snapResult, setSnapResult] = useState<{ summary: string; items: any[] } | null>(null);
+  const [labelResult, setLabelResult] = useState<any | null>(null);
+  const [labelGrams, setLabelGrams] = useState<string>("100");
   const [snapLoggedIdx, setSnapLoggedIdx] = useState<number[]>([]);
   const qRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<any>(null);
@@ -201,21 +204,30 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
     setSnapLoading(true);
     setSnapError(null);
     setSnapResult(null);
+    setLabelResult(null);
     setSnapLoggedIdx([]);
     try {
       const { base64: imageBase64, mimeType } = await compressImageToBase64(file);
-      const data = await apiJson<{ summary: string; items: any[] }>("POST", "/api/ai/analyze-meal", {
-        imageBase64,
-        mimeType,
-        note: snapNote.trim(),
-      });
-      setSnapResult(data);
+      if (snapMode === "label") {
+        const data = await apiJson<any>("POST", "/api/ai/scan-label", { imageBase64, mimeType });
+        setLabelResult(data);
+        setLabelGrams(String(data.servingGrams || 100));
+      } else {
+        const data = await apiJson<{ summary: string; items: any[] }>("POST", "/api/ai/analyze-meal", {
+          imageBase64,
+          mimeType,
+          note: snapNote.trim(),
+        });
+        setSnapResult(data);
+      }
     } catch (e: any) {
       const msg = String(e?.message || "");
       setSnapError(
         msg.includes("503") || msg.toLowerCase().includes("configured")
-          ? "AI not configured — add GEMINI_API_KEY in .env to enable photo meal scanning."
-          : "Couldn't read that photo. Try a clearer top-down shot of your plate."
+          ? "AI not configured — add GEMINI_API_KEY in .env to enable scanning."
+          : snapMode === "label"
+            ? "Couldn't read that nutrition label. Try a sharper photo of the Nutrition Facts table."
+            : "Couldn't read that photo. Try a clearer top-down shot of your plate."
       );
     } finally {
       setSnapLoading(false);
@@ -416,22 +428,54 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <Camera size={16} color={G} />
-              <div style={{ fontWeight: 700, fontSize: 15, color: "var(--fb-text)" }}>Snap-a-Thali</div>
+              <div style={{ fontWeight: 700, fontSize: 15, color: "var(--fb-text)" }}>
+                {snapMode === "label" ? "Nutrition Label Scanner" : "Snap-a-Thali"}
+              </div>
             </div>
             <button onClick={() => setSnapOpen(false)} style={{ background: "var(--fb-card-soft)", border: "1px solid var(--fb-border)", color: "var(--fb-text-2)", cursor: "pointer", fontSize: 12, padding: "5px 10px", borderRadius: 999, fontWeight: 600 }}>Close</button>
           </div>
-          <div style={{ fontSize: 12, color: MUTED2, marginBottom: 10 }}>Upload or snap a single photo of your plate — camera closes immediately and photos are never stored.</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "var(--fb-card-soft)", padding: 4, borderRadius: 12, marginBottom: 10 }}>
+            {([
+              ["meal", "🍽️ Meal Photo"],
+              ["label", "🏷️ Nutrition Label"],
+            ] as const).map(([mId, mLabel]) => (
+              <button
+                key={mId}
+                type="button"
+                onClick={() => { setSnapMode(mId); setSnapError(null); setSnapResult(null); setLabelResult(null); }}
+                style={{
+                  border: "none",
+                  borderRadius: 9,
+                  padding: "7px 8px",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  background: snapMode === mId ? G : "transparent",
+                  color: snapMode === mId ? "#fff" : MUTED2,
+                }}
+              >
+                {mLabel}
+              </button>
+            ))}
+          </div>
+          <div style={{ fontSize: 12, color: MUTED2, marginBottom: 10 }}>
+            {snapMode === "label"
+              ? "Snap the Nutrition Facts table on any packet, protein tub, or bottle — macros auto-scale to your serving."
+              : "Upload or snap a single photo of your plate — camera closes immediately and photos are never stored."}
+          </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
             {MEALS.map((m) => (
               <button key={m} onClick={() => setSnapMeal(m)} style={{ background: snapMeal === m ? G : "var(--fb-card-soft)", color: snapMeal === m ? "#fff" : "var(--fb-text-2)", border: snapMeal === m ? "none" : "1px solid var(--fb-border)", borderRadius: 999, padding: "6px 11px", fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>{m}</button>
             ))}
           </div>
-          <input
-            value={snapNote}
-            onChange={(e) => setSnapNote(e.target.value.slice(0, 120))}
-            placeholder="Optional note (e.g. 2 rotis, 1 bowl dal, ghee)"
-            style={{ ...T.input, padding: "10px 12px", fontSize: 13, marginBottom: 10 }}
-          />
+          {snapMode === "meal" && (
+            <input
+              value={snapNote}
+              onChange={(e) => setSnapNote(e.target.value.slice(0, 120))}
+              placeholder="Optional note (e.g. 2 rotis, 1 bowl dal, ghee)"
+              style={{ ...T.input, padding: "10px 12px", fontSize: 13, marginBottom: 10 }}
+            />
+          )}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
             <label style={{ ...T.btn, padding: "12px 10px", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: snapLoading ? "wait" : "pointer", opacity: snapLoading ? 0.7 : 1 }}>
               {snapLoading ? <><Loader2 size={15} className="spin" /> Analyzing…</> : <><Camera size={15} /> Take Photo</>}
@@ -443,6 +487,65 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
             </label>
           </div>
           {snapError && <div style={{ color: RED, fontSize: 12.5, marginTop: 10 }}>{snapError}</div>}
+          {!snapLoading && labelResult && (() => {
+            const gVal = Math.max(1, Number(labelGrams) || labelResult.servingGrams || 100);
+            const mult = gVal / 100;
+            const cCal = Math.round(labelResult.cal * mult);
+            const cP = r1(labelResult.protein * mult);
+            const cC = r1(labelResult.carbs * mult);
+            const cF = r1(labelResult.fat * mult);
+            return (
+              <div style={{ marginTop: 12, background: "var(--fb-card-soft)", borderRadius: 14, padding: 14 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+                  <span style={{ fontSize: 24 }}>{labelResult.emoji || "📦"}</span>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: 14, color: "var(--fb-text)" }}>{labelResult.name}</div>
+                    <div className="fb-num" style={{ fontSize: 11.5, color: MUTED2 }}>
+                      Per 100g: {labelResult.cal} kcal · P:{labelResult.protein}g · C:{labelResult.carbs}g · F:{labelResult.fat}g
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+                  <div style={{ flex: 1 }}>
+                    <label style={{ ...T.label, marginBottom: 4 }}>Serving weight (g/ml)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={labelGrams}
+                      onChange={(e) => setLabelGrams(e.target.value)}
+                      style={{ ...T.input, padding: "8px 10px", fontSize: 13 }}
+                    />
+                  </div>
+                  <div style={{ flex: 1, textAlign: "right" }}>
+                    <div style={{ fontSize: 11, color: MUTED2, fontWeight: 700 }}>THIS SERVING</div>
+                    <div className="fb-num" style={{ fontSize: 16, fontWeight: 800, color: G }}>{cCal} kcal</div>
+                    <div className="fb-num" style={{ fontSize: 11, color: MUTED2 }}>P:{cP}g · C:{cC}g · F:{cF}g</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    addEntry({
+                      name: labelResult.name,
+                      emoji: labelResult.emoji || "📦",
+                      grams: gVal,
+                      meal: snapMeal,
+                      cal: cCal,
+                      protein: cP,
+                      carbs: cC,
+                      fat: cF,
+                      time: timeNow(),
+                    });
+                    setLabelResult(null);
+                    setSnapOpen(false);
+                  }}
+                  style={{ ...T.btn, padding: "11px 14px", fontSize: 13 }}
+                >
+                  Log to {snapMeal}
+                </button>
+              </div>
+            );
+          })()}
           {!snapLoading && snapResult && (
             <div style={{ marginTop: 12 }}>
               {snapResult.summary && <div style={{ fontSize: 12.5, color: "var(--fb-text-2)", marginBottom: 10 }}>{snapResult.summary}</div>}
