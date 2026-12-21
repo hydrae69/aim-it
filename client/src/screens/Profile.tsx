@@ -577,7 +577,12 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
               </div>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 800, color: "var(--fb-text)" }}>Membership</div>
-                <div style={{ fontSize: 12, color: MUTED2 }}>{planTitle}</div>
+                <div style={{ fontSize: 12, color: MUTED2 }}>
+                  {planTitle}
+                  {subscription?.expiresAt && (
+                    <> · Valid until {new Date(subscription.expiresAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</>
+                  )}
+                </div>
               </div>
             </div>
             <button

@@ -1,0 +1,21 @@
+{
+  "name": "FitBharat — AI Fitness & Nutrition Coach",
+  "short_name": "FitBharat",
+  "description": "AI-powered Indian food tracker, custom calorie plans, workouts & progress tracking.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f5",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
