@@ -281,19 +281,38 @@ function Builder({ onClose, onSaved }: { onClose: () => void; onSaved: (row: Cus
     setAnalysis(null);
   }
 
+  async function compressWorkoutImage(file: File): Promise<{ base64: string; mimeType: string }> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read file"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Unsupported image format"));
+        img.onload = () => {
+          const maxSide = 1200;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return reject(new Error("Canvas unavailable"));
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          resolve({ base64: dataUrl.split(",")[1] || "", mimeType: "image/jpeg" });
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   async function importFromImage(file: File) {
     setImporting(true); setImportError(null);
     try {
-      const buf = await file.arrayBuffer();
-      // Convert to base64 in chunks to avoid stack issues
-      const bytes = new Uint8Array(buf);
-      let bin = "";
-      const chunk = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunk) {
-        bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunk)) as any);
-      }
-      const b64 = btoa(bin);
-      const r = await apiRequest("POST", "/api/ai/extract-workout", { imageBase64: b64, mimeType: file.type || "image/jpeg", text: importText });
+      const { base64: b64, mimeType } = await compressWorkoutImage(file);
+      const r = await apiRequest("POST", "/api/ai/extract-workout", { imageBase64: b64, mimeType, text: importText });
       const data = await r.json();
       applyExtracted(data);
       setImportOpen(false);
@@ -355,11 +374,23 @@ function Builder({ onClose, onSaved }: { onClose: () => void; onSaved: (row: Cus
 
   async function save() {
     if (exercises.length === 0) return;
+    let finalAnalysis = analysis;
+    if (!finalAnalysis) {
+      try {
+        setAnalyzing(true);
+        const ar = await apiRequest("POST", "/api/ai/analyze-workout", { exercises, planName: name.trim() || "My Workout" });
+        if (ar.ok) finalAnalysis = await ar.json();
+      } catch {
+        // Save cleanly even if AI is offline
+      } finally {
+        setAnalyzing(false);
+      }
+    }
     const payload = {
       name: name.trim() || "My Workout",
       emoji,
       exercises,
-      analysis,
+      analysis: finalAnalysis,
       duration: Math.max(15, exercises.length * 5),
     };
     const r = await apiRequest("POST", "/api/custom-plans", payload);

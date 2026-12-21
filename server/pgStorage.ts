@@ -451,6 +451,11 @@ export function createPgStorage(databaseUrl: string) {
       await pool.query("DELETE FROM custom_plans WHERE id = $1 AND user_id = $2", [id, userId]);
     },
 
+    async updateCustomPlanAnalysis(userId: string, id: number, analysisJson: string): Promise<void> {
+      await ensureTables();
+      await pool.query("UPDATE custom_plans SET analysis = $1 WHERE id = $2 AND user_id = $3", [analysisJson, id, userId]);
+    },
+
     async getBodyMeasurements(userId: string): Promise<BodyMeasurement[]> {
       await ensureTables();
       const { rows } = await pool.query("SELECT * FROM body_measurements WHERE user_id = $1 ORDER BY date ASC", [userId]);

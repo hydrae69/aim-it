@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { ArrowLeft, Clock, Repeat, Timer, Play, Dumbbell } from "lucide-react";
+import { ArrowLeft, Clock, Repeat, Timer, Play, Dumbbell, Sparkles, Loader2 } from "lucide-react";
 import { T, G, CARD, C2, MUTED2, LEVEL_COLOR, BORDER, TEXT, getPlanForLevel, type PlanLevel } from "../constants";
 import { ExerciseAnimation } from "../components/ExerciseAnimation";
+import { apiJson } from "../lib/api";
+import { queryClient } from "../lib/queryClient";
 
 export function PlanDetail({ plan, setScreen, onStart }: any) {
   const initialLevel: PlanLevel =
@@ -10,6 +12,26 @@ export function PlanDetail({ plan, setScreen, onStart }: any) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
   const isCustom = String(plan?.id || "").startsWith("custom-");
   const activePlan = isCustom ? plan : getPlanForLevel(plan, level);
+  const [customAnalysis, setCustomAnalysis] = useState<any>(plan?.analysis || null);
+  const [analyzing, setAnalyzing] = useState(false);
+
+  const runCustomAnalysis = async () => {
+    if (!isCustom || !activePlan?.exercises?.length) return;
+    setAnalyzing(true);
+    try {
+      const data = await apiJson<any>("POST", "/api/ai/analyze-workout", {
+        exercises: activePlan.exercises,
+        planName: activePlan.name,
+      });
+      setCustomAnalysis(data);
+      if (activePlan.customId) {
+        await apiJson("PATCH", `/api/custom-plans/${activePlan.customId}`, { analysis: data });
+        queryClient.invalidateQueries({ queryKey: ["/api/custom-plans"] });
+      }
+    } finally {
+      setAnalyzing(false);
+    }
+  };
 
   return (
     <div style={{ padding: "24px 20px" }}>
@@ -54,6 +76,47 @@ export function PlanDetail({ plan, setScreen, onStart }: any) {
               </button>
             );
           })}
+        </div>
+      )}
+
+      {isCustom && (
+        <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 14, padding: 14, marginBottom: 14 }}>
+          {customAnalysis ? (
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 800, color: G, letterSpacing: "0.05em" }}>
+                  <Sparkles size={13} /> AI BALANCE SCORE
+                </div>
+                <div className="fb-num" style={{ fontSize: 15, fontWeight: 800, color: G }}>
+                  {customAnalysis.balanceScore}/10
+                </div>
+              </div>
+              {customAnalysis.summary && (
+                <div style={{ fontSize: 12.5, color: "var(--fb-text-2)", lineHeight: 1.45, marginBottom: 8 }}>{customAnalysis.summary}</div>
+              )}
+              {Array.isArray(customAnalysis.muscles) && customAnalysis.muscles.length > 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {customAnalysis.muscles.slice(0, 4).map((m: any) => (
+                    <span key={m.name} style={{ background: C2, color: TEXT, fontSize: 11, fontWeight: 700, padding: "4px 9px", borderRadius: 99 }}>
+                      {m.name} {m.pct}%
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <div style={{ fontSize: 12.5, color: MUTED2 }}>Want AI to score this workout's muscle balance?</div>
+              <button
+                type="button"
+                disabled={analyzing}
+                onClick={runCustomAnalysis}
+                style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "8px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, opacity: analyzing ? 0.6 : 1 }}
+              >
+                {analyzing ? <><Loader2 size={13} className="spin" /> Analyzing…</> : <><Sparkles size={13} /> Analyze</>}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

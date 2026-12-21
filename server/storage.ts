@@ -339,6 +339,10 @@ async function createSqliteStorage(): Promise<StorageBackend> {
       db.delete(customPlans).where(and(eq(customPlans.id, id), eq(customPlans.userId, userId))).run();
     },
 
+    async updateCustomPlanAnalysis(userId: string, id: number, analysisJson: string): Promise<void> {
+      db.update(customPlans).set({ analysis: analysisJson }).where(and(eq(customPlans.id, id), eq(customPlans.userId, userId))).run();
+    },
+
     async getBodyMeasurements(userId: string): Promise<BodyMeasurement[]> {
       return db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, userId)).orderBy(bodyMeasurements.date).all();
     },
@@ -425,6 +429,7 @@ export const storage: StorageBackend = {
   getCustomPlan: async (userId, id) => (await getBackend()).getCustomPlan(userId, id),
   addCustomPlan: async (userId, p) => (await getBackend()).addCustomPlan(userId, p),
   deleteCustomPlan: async (userId, id) => (await getBackend()).deleteCustomPlan(userId, id),
+  updateCustomPlanAnalysis: async (userId, id, analysisJson) => (await getBackend()).updateCustomPlanAnalysis(userId, id, analysisJson),
   getBodyMeasurements: async (userId) => (await getBackend()).getBodyMeasurements(userId),
   addBodyMeasurement: async (userId, b) => (await getBackend()).addBodyMeasurement(userId, b),
   getWorkoutSets: async (userId) => (await getBackend()).getWorkoutSets(userId),

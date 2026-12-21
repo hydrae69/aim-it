@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Trash2, Plus, X, Sparkles, Loader2, Camera, UtensilsCrossed, RotateCcw } from "lucide-react";
+import { Search, Trash2, Plus, X, Sparkles, Loader2, Camera, UtensilsCrossed, RotateCcw, Drumstick, Wheat, Coffee, Apple, Milk, Flame } from "lucide-react";
 import { calcNutritionTargets } from "@shared/nutrition";
 import { T, G, CARD, C2, MUTED, MUTED2, BLUE, ORANGE, PURPLE, RED, FOOD_DB, MEALS, MEAL_ICONS, M_PROTEIN, M_CARBS, M_FAT, r1, clamp, timeNow } from "../constants";
 import { apiJson } from "../lib/api";
@@ -302,11 +302,31 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
     setGrams(String(Math.round(clampedQty * sizeObj.grams)));
   };
 
+  const FoodIcon = ({ name, isAi }: { name: string; isAi?: boolean }) => {
+    const n = (name || "").toLowerCase();
+    const color = isAi ? "var(--fb-secondary)" : "var(--fb-primary)";
+    const Icon =
+      n.includes("egg") || n.includes("chicken") || n.includes("paneer") || n.includes("fish") || n.includes("whey") || n.includes("soya")
+        ? Drumstick
+        : n.includes("milk") || n.includes("curd") || n.includes("lassi") || n.includes("yogurt")
+          ? Milk
+          : n.includes("tea") || n.includes("chai") || n.includes("coffee") || n.includes("shake")
+            ? Coffee
+            : n.includes("apple") || n.includes("banana") || n.includes("fruit") || n.includes("mango") || n.includes("salad")
+              ? Apple
+              : n.includes("roti") || n.includes("oats") || n.includes("rice") || n.includes("bread") || n.includes("poha") || n.includes("paratha")
+                ? Wheat
+                : Flame;
+    return <Icon size={17} strokeWidth={2.1} color={color} />;
+  };
+
   const FoodRow = ({ food }: any) => {
     const isAi = food.id && String(food.id).startsWith("ai_");
     return (
       <div onClick={() => selectFoodItem(food)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderBottom: "1px solid var(--fb-border)", cursor: "pointer" }}>
-        <div style={{ width: 40, height: 40, background: isAi ? "var(--fb-secondary-soft)" : "var(--fb-card-soft)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, flexShrink: 0 }}>{food.emoji}</div>
+        <div style={{ width: 38, height: 38, background: isAi ? "var(--fb-secondary-soft)" : "var(--fb-primary-soft)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <FoodIcon name={food.name} isAi={isAi} />
+        </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 600, fontSize: 14, color: "var(--fb-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginBottom: 2 }}>{food.name}</div>
           <div className="fb-num" style={{ fontSize: 11, color: "var(--fb-muted)" }}>{food.cal} kcal · P:{food.protein}g · C:{food.carbs}g · F:{food.fat}g <span style={{ color: "var(--fb-muted-2)" }}>/ 100g</span></div>
@@ -388,7 +408,9 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
-                      <span style={{ fontSize: 18, flexShrink: 0 }}>{rf.emoji || "🍽️"}</span>
+                      <div style={{ width: 32, height: 32, borderRadius: 9, background: "var(--fb-primary-soft)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                        <FoodIcon name={rf.name} />
+                      </div>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 13, fontWeight: 700, color: "var(--fb-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                           {rf.name}

@@ -61,9 +61,9 @@ export function NotificationToast({
       style={{
         position: "fixed",
         top: 14,
-        left: "50%",
-        transform: "translateX(-50%)",
-        width: "calc(100% - 28px)",
+        left: 14,
+        right: 14,
+        margin: "0 auto",
         maxWidth: 420,
         zIndex: 70,
         background: "var(--fb-card)",

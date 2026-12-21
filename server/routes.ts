@@ -576,6 +576,14 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     });
     res.json(saved);
   });
+  app.patch("/api/custom-plans/:id", async (req, res) => {
+    const uid = (req as any).userId;
+    const id = Number(req.params.id);
+    const analysis = req.body?.analysis ? JSON.stringify(req.body.analysis) : null;
+    if (!id || !analysis) return res.status(400).json({ message: "id and analysis required" });
+    await storage.updateCustomPlanAnalysis(uid, id, analysis);
+    res.json({ ok: true });
+  });
   app.delete("/api/custom-plans/:id", async (req, res) => {
     await storage.deleteCustomPlan((req as any).userId, Number(req.params.id));
     res.json({ ok: true });
