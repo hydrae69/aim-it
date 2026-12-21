@@ -931,19 +931,50 @@ Return ONLY valid JSON, no markdown:
     res.json(await storage.getSupportTickets((req as any).userId));
   });
   app.post("/api/support", async (req, res) => {
+    const uid = (req as any).userId;
     const category = String(req.body?.category || "bug").slice(0, 32);
     const subject = String(req.body?.subject || "").trim().slice(0, 120);
     const message = String(req.body?.message || "").trim().slice(0, 2000);
     if (!subject || !message) {
       return res.status(400).json({ message: "Please enter a subject and describe the issue" });
     }
-    const saved = await storage.addSupportTicket((req as any).userId, {
+    const saved = await storage.addSupportTicket(uid, {
       category,
       subject,
       message,
       status: "open",
       createdAt: today(),
     });
+
+    const resendKey = process.env.RESEND_API_KEY?.trim();
+    const toEmail = process.env.SUPPORT_TO_EMAIL?.trim() || "tejassaxena414@gmail.com";
+    if (resendKey) {
+      try {
+        const [acc, prof] = await Promise.all([
+          storage.getUserByUserId(uid),
+          storage.getProfile(uid),
+        ]);
+        const fromUser = acc?.email || "Guest (not signed in)";
+        const userName = prof?.name || "FitBharat User";
+        await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: process.env.SUPPORT_FROM_EMAIL?.trim() || "FitBharat Support <onboarding@resend.dev>",
+            to: [toEmail],
+            reply_to: acc?.email || undefined,
+            subject: `[FitBharat ${category.toUpperCase()}] ${subject}`,
+            text: `New FitBharat Support Report\n\nFrom: ${userName} (${fromUser})\nCategory: ${category}\nDate: ${saved.createdAt}\nTicket ID: #${saved.id}\n\nMessage:\n${message}`,
+          }),
+        });
+      } catch (err) {
+        console.error("support email error", err);
+      }
+    }
+
     res.json(saved);
   });
 
