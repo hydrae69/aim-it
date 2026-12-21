@@ -221,6 +221,7 @@ function AppInner() {
     await apiJson("POST", "/api/diet", { ...entry, date: selectedDate });
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["/api/diet", selectedDate] }),
+      queryClient.invalidateQueries({ queryKey: ["/api/diet/recent"] }),
       queryClient.invalidateQueries({ queryKey: ["/api/profile"] }),
     ]);
   };

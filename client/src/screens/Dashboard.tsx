@@ -122,6 +122,21 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
   const [goalWeightInput, setGoalWeightInput] = useState<string>(profile.targetWeight != null ? String(profile.targetWeight) : String(targetWeight));
   const [goalWeeksInput, setGoalWeeksInput] = useState<number>(profile.targetWeeks || 12);
   const [savingGoal, setSavingGoal] = useState(false);
+  const [editingCal, setEditingCal] = useState(false);
+  const [customCalDraft, setCustomCalDraft] = useState<string>(profile.customCalories ? String(profile.customCalories) : String(calTarget));
+  const [savingCal, setSavingCal] = useState(false);
+
+  const saveQuickCal = async (val: number | null) => {
+    setSavingCal(true);
+    try {
+      const updated = await apiJson("PATCH", "/api/profile", { customCalories: val });
+      if (updated) queryClient.setQueryData(["/api/profile"], updated);
+      await queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
+      setEditingCal(false);
+    } finally {
+      setSavingCal(false);
+    }
+  };
   const todayStr = today();
   const workoutsToday = (log || []).filter((w: any) => w.date === todayStr).length;
 
@@ -711,12 +726,86 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
               </div>
               <div style={{ fontSize: 13, color: "var(--fb-text-2)", marginTop: 2 }}>
                 Goal <span className="fb-num" style={{ color: "var(--fb-text)", fontWeight: 800 }}>{calTarget.toLocaleString()}</span> kcal
-                <span style={{ fontSize: 11.5, color: "var(--fb-muted)", marginLeft: 6 }}>
-                  {isCustomCalories
-                    ? `(Custom · ${weeklyKgPace === 0 ? "Maintain" : `${weeklyKgPace > 0 ? "+" : ""}${weeklyKgPace} kg/wk`})`
-                    : `(${weeklyKgPace === 0 ? "Maintain" : `${weeklyKgPace > 0 ? "+" : ""}${weeklyKgPace} kg/wk`} → ${targetWeight} kg)`}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomCalDraft(profile.customCalories ? String(profile.customCalories) : String(calTarget));
+                    setEditingCal((v) => !v);
+                  }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    marginLeft: 6,
+                    fontSize: 11.5,
+                    color: "var(--fb-primary)",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    textDecoration: "underline",
+                  }}
+                >
+                  {isCustomCalories ? "Custom · Edit" : "Customize"}
+                </button>
               </div>
+              {editingCal && (
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
+                  <input
+                    type="number"
+                    min={900}
+                    max={6000}
+                    step={50}
+                    value={customCalDraft}
+                    onChange={(e) => setCustomCalDraft(e.target.value)}
+                    style={{
+                      width: 96,
+                      padding: "5px 8px",
+                      borderRadius: 8,
+                      border: "1px solid var(--fb-border)",
+                      background: "var(--fb-card-soft)",
+                      color: "var(--fb-text)",
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={savingCal || !customCalDraft || Number(customCalDraft) < 900}
+                    onClick={() => saveQuickCal(Math.round(Number(customCalDraft)))}
+                    style={{
+                      background: "var(--fb-primary)",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: 8,
+                      padding: "6px 10px",
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      opacity: savingCal ? 0.6 : 1,
+                    }}
+                  >
+                    Apply
+                  </button>
+                  {isCustomCalories && (
+                    <button
+                      type="button"
+                      disabled={savingCal}
+                      onClick={() => saveQuickCal(null)}
+                      style={{
+                        background: "var(--fb-card-soft)",
+                        color: "var(--fb-muted)",
+                        border: "1px solid var(--fb-border)",
+                        borderRadius: 8,
+                        padding: "6px 9px",
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Auto
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
             <button
               data-testid="button-add-food"

@@ -287,6 +287,20 @@ async function createSqliteStorage(): Promise<StorageBackend> {
       return db.select().from(dietEntries).where(and(eq(dietEntries.userId, userId), eq(dietEntries.date, date))).all();
     },
 
+    async getRecentDietEntries(userId: string): Promise<DietEntry[]> {
+      const rows = db.select().from(dietEntries).where(eq(dietEntries.userId, userId)).orderBy(desc(dietEntries.id)).limit(60).all();
+      const seen = new Set<string>();
+      const out: DietEntry[] = [];
+      for (const r of rows) {
+        const key = `${r.name.toLowerCase()}|${r.grams}|${r.meal}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(r);
+        if (out.length >= 12) break;
+      }
+      return out;
+    },
+
     async addDietEntry(userId: string, d: Omit<InsertDietEntry, "userId">): Promise<DietEntry> {
       return db.insert(dietEntries).values({ ...d, userId } as InsertDietEntry).returning().get();
     },
@@ -402,6 +416,7 @@ export const storage: StorageBackend = {
   getWorkoutLog: async (userId) => (await getBackend()).getWorkoutLog(userId),
   addWorkoutLog: async (userId, w) => (await getBackend()).addWorkoutLog(userId, w),
   getDietEntriesForDate: async (userId, date) => (await getBackend()).getDietEntriesForDate(userId, date),
+  getRecentDietEntries: async (userId) => (await getBackend()).getRecentDietEntries(userId),
   addDietEntry: async (userId, d) => (await getBackend()).addDietEntry(userId, d),
   deleteDietEntry: async (userId, id) => (await getBackend()).deleteDietEntry(userId, id),
   getWaterForDate: async (userId, date) => (await getBackend()).getWaterForDate(userId, date),

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { TrendingUp, Footprints, ChevronRight } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { T, G, CARD, C2, MUTED, MUTED2, BLUE, ORANGE, today, localIso, r1 } from "../constants";
 import { apiJson } from "../lib/api";
 
@@ -81,6 +81,22 @@ export function Progress({ profile, log, weightEntries, stepEntries, reloadWeigh
 
   const maxCount = Math.max(1, ...heatmap.map((h) => h.count));
 
+  const stepsChartData = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of stepEntries || []) map.set(s.date, Number(s.steps) || 0);
+    const arr: { day: string; steps: number; date: string }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const iso = daysAgoIso(i);
+      const dt = new Date(iso + "T00:00:00");
+      arr.push({
+        day: dt.toLocaleDateString("en-IN", { weekday: "short" }),
+        steps: map.get(iso) ?? 0,
+        date: iso,
+      });
+    }
+    return arr;
+  }, [stepEntries]);
+
   return (
     <div style={{ padding: "24px 20px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
@@ -121,9 +137,9 @@ export function Progress({ profile, log, weightEntries, stepEntries, reloadWeigh
           <div style={{ padding: "16px 0", textAlign: "center", color: MUTED2, fontSize: 13 }}>No entries yet. Log your first weight!</div>
         )}
 
-        {chartData.length >= 2 && (
+        {chartData.length >= 2 ? (
           <div style={{ width: "100%", height: 180, marginTop: 6 }}>
-            <ResponsiveContainer>
+            <ResponsiveContainer width="100%" height={180}>
               <LineChart data={chartData} margin={{ top: 5, right: 10, bottom: 0, left: -20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--fb-border)" />
                 <XAxis dataKey="date" stroke="var(--fb-muted-2)" fontSize={11} />
@@ -132,6 +148,12 @@ export function Progress({ profile, log, weightEntries, stepEntries, reloadWeigh
                 <Line type="monotone" dataKey="kg" stroke="#00B884" strokeWidth={2.5} dot={{ fill: "#00B884", r: 3 }} activeDot={{ r: 5 }} />
               </LineChart>
             </ResponsiveContainer>
+          </div>
+        ) : (
+          <div style={{ background: C2, borderRadius: 12, padding: "14px 12px", textAlign: "center", fontSize: 12, color: MUTED2, marginTop: 6 }}>
+            {chartData.length === 1
+              ? "Log 1 more weight entry to draw your weight trend graph."
+              : "Log at least 2 weight entries to chart your weight trend."}
           </div>
         )}
 
@@ -148,6 +170,25 @@ export function Progress({ profile, log, weightEntries, stepEntries, reloadWeigh
             </div>
           </div>
         )}
+      </div>
+
+      {/* 7-Day Steps Bar Graph */}
+      <div style={{ ...T.card, padding: 18 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <div style={{ fontSize: 11, color: MUTED2, fontWeight: 700, letterSpacing: "0.06em" }}>LAST 7 DAYS · STEPS GRAPH</div>
+          <span style={{ fontSize: 11, color: BLUE, fontWeight: 700 }}>Daily Goal: {(profile?.stepGoal || 8000).toLocaleString()}</span>
+        </div>
+        <div style={{ width: "100%", height: 170 }}>
+          <ResponsiveContainer width="100%" height={170}>
+            <BarChart data={stepsChartData} margin={{ top: 6, right: 8, bottom: 0, left: -18 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--fb-border)" vertical={false} />
+              <XAxis dataKey="day" stroke="var(--fb-muted-2)" fontSize={11} />
+              <YAxis stroke="var(--fb-muted-2)" fontSize={10} />
+              <Tooltip contentStyle={{ background: "var(--fb-card)", border: "1px solid var(--fb-border)", borderRadius: 10, fontSize: 12, color: "var(--fb-text)" }} labelStyle={{ color: "var(--fb-muted)" }} />
+              <Bar dataKey="steps" fill="#00B884" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
       </div>
 
       {/* Heatmap */}

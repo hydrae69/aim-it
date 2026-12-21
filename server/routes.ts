@@ -396,6 +396,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   // ─── Diet ───
+  app.get("/api/diet/recent", async (req, res) => res.json(await storage.getRecentDietEntries((req as any).userId)));
   app.get("/api/diet/:date", async (req, res) => res.json(await storage.getDietEntriesForDate((req as any).userId, req.params.date)));
   app.post("/api/diet", async (req, res) => {
     const data = insertDietEntrySchema.omit({ userId: true } as any).parse({

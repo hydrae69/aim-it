@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Search, Trash2, Plus, X, Sparkles, Loader2, Camera, UtensilsCrossed } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Search, Trash2, Plus, X, Sparkles, Loader2, Camera, UtensilsCrossed, RotateCcw } from "lucide-react";
 import { calcNutritionTargets } from "@shared/nutrition";
 import { T, G, CARD, C2, MUTED, MUTED2, BLUE, ORANGE, PURPLE, RED, FOOD_DB, MEALS, MEAL_ICONS, M_PROTEIN, M_CARBS, M_FAT, r1, clamp, timeNow } from "../constants";
 import { apiJson } from "../lib/api";
@@ -59,6 +60,25 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
   const [snapLoggedIdx, setSnapLoggedIdx] = useState<number[]>([]);
   const qRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<any>(null);
+  const { data: recentFoods = [] } = useQuery<any[]>({ queryKey: ["/api/diet/recent"] });
+  const [repeatFlash, setRepeatFlash] = useState<string | null>(null);
+
+  const quickRepeat = (item: any) => {
+    addEntry({
+      name: item.name,
+      emoji: item.emoji || "🍽️",
+      grams: item.grams,
+      meal: item.meal || "Breakfast",
+      cal: item.cal,
+      protein: item.protein,
+      carbs: item.carbs,
+      fat: item.fat,
+      time: timeNow(),
+    });
+    const key = `${item.name}|${item.grams}|${item.meal}`;
+    setRepeatFlash(key);
+    setTimeout(() => setRepeatFlash((cur) => (cur === key ? null : cur)), 1500);
+  };
 
   const { calTarget, proteinTarget, carbTarget, fatTarget } = calcNutritionTargets(profile);
   const tots = {
@@ -329,6 +349,66 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
           <button data-testid="button-snap-meal" style={{ ...T.btn, padding: "12px 8px", fontSize: 13, background: "var(--fb-card)", color: "var(--fb-text)", border: "1px solid var(--fb-border)", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }} onClick={() => { setSnapOpen(!snapOpen); setAdding(false); setSuggestOpen(false); }}><Camera size={15} color={G} /> Snap meal</button>
           <button data-testid="button-suggest-diet" style={{ ...T.btn, padding: "12px 8px", fontSize: 13, background: "var(--fb-card)", color: G, border: `1px solid ${G}`, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }} onClick={() => { const next = !suggestOpen; setSuggestOpen(next); setAdding(false); setSnapOpen(false); if (next && !suggestedPlan && !suggestLoading) generateDietPlan(); }}><Sparkles size={14} /> AI Diet</button>
         </div>
+
+        {recentFoods.length > 0 && !adding && !snapOpen && !suggestOpen && (
+          <div style={{ marginTop: 14, background: "var(--fb-card)", border: "1px solid var(--fb-border)", borderRadius: 18, padding: "14px 16px", boxShadow: "var(--fb-shadow-sm)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", color: MUTED2 }}>
+                <RotateCcw size={13} color={G} /> QUICK REPEAT · USUAL FOODS
+              </div>
+              <span style={{ fontSize: 11, color: MUTED }}>1-tap add</span>
+            </div>
+            <div style={{ display: "grid", gap: 8 }}>
+              {recentFoods.slice(0, 6).map((rf: any, idx: number) => {
+                const key = `${rf.name}|${rf.grams}|${rf.meal}`;
+                const flashed = repeatFlash === key;
+                return (
+                  <div
+                    key={rf.id || idx}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 10,
+                      padding: "8px 10px",
+                      background: "var(--fb-card-soft)",
+                      borderRadius: 12,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
+                      <span style={{ fontSize: 18, flexShrink: 0 }}>{rf.emoji || "🍽️"}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: "var(--fb-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {rf.name}
+                        </div>
+                        <div className="fb-num" style={{ fontSize: 11, color: MUTED2 }}>
+                          {rf.grams}g · {Math.round(rf.cal)} kcal · P:{rf.protein}g · {rf.meal}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => quickRepeat(rf)}
+                      style={{
+                        background: flashed ? G : "var(--fb-primary-soft)",
+                        color: flashed ? "#fff" : G,
+                        border: "none",
+                        borderRadius: 9,
+                        padding: "6px 11px",
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {flashed ? "Added ✓" : "+ Add"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {snapOpen && (

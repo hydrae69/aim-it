@@ -356,6 +356,25 @@ export function createPgStorage(databaseUrl: string) {
       }));
     },
 
+    async getRecentDietEntries(userId: string): Promise<DietEntry[]> {
+      await ensureTables();
+      const { rows } = await pool.query("SELECT * FROM diet_entries WHERE user_id = $1 ORDER BY id DESC LIMIT 60", [userId]);
+      const seen = new Set<string>();
+      const out: DietEntry[] = [];
+      for (const r of rows) {
+        const key = `${String(r.name).toLowerCase()}|${Number(r.grams)}|${r.meal}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+          id: r.id, userId: r.user_id, date: r.date, name: r.name, emoji: r.emoji,
+          grams: Number(r.grams), meal: r.meal, cal: Number(r.cal),
+          protein: Number(r.protein), carbs: Number(r.carbs), fat: Number(r.fat), time: r.time,
+        });
+        if (out.length >= 12) break;
+      }
+      return out;
+    },
+
     async addDietEntry(userId: string, d: Omit<InsertDietEntry, "userId">): Promise<DietEntry> {
       await ensureTables();
       const { rows } = await pool.query(

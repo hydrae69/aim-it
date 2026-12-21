@@ -12,7 +12,7 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
   const [password, setPassword] = useState("");
   const [authErr, setAuthErr] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
-  const [form, setForm] = useState({ name: "", age: "", weight: "", height: "", gender: "male", activityLevel: "moderate", goal: "lose", targetWeight: "", targetWeeks: 12 });
+  const [form, setForm] = useState({ name: "", age: "", weight: "", height: "", gender: "male", activityLevel: "moderate", goal: "lose", targetWeight: "", targetWeeks: 12, customCalories: "" });
   const sf = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
   const goals = [
     { id: "lose", emoji: "🔥", title: "Lose weight", desc: "Burn fat, get lean" },
@@ -316,6 +316,19 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
           onTargetWeeksChange={(w) => sf("targetWeeks", w)}
         />
       </div>
+      <div style={{ marginTop: 12, marginBottom: 4 }}>
+        <label style={T.label}>Already on a custom calorie target? (Optional)</label>
+        <input
+          type="number"
+          min={900}
+          max={6000}
+          step={50}
+          style={T.input}
+          placeholder="Leave blank for auto-calculated (e.g. 1800 kcal)"
+          value={form.customCalories}
+          onChange={(e) => sf("customCalories", e.target.value)}
+        />
+      </div>
       <PrimaryButton
         testid="button-onboard-finish"
         onClick={() =>
@@ -326,6 +339,7 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
             height: Number(form.height),
             targetWeight: form.targetWeight ? Number(form.targetWeight) : null,
             targetWeeks: Number(form.targetWeeks) || 12,
+            customCalories: form.customCalories && Number(form.customCalories) >= 900 ? Math.round(Number(form.customCalories)) : null,
             joinedAt: today(),
             workouts: 0,
             streak: 0,
