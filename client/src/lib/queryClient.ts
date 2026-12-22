@@ -1,6 +1,10 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { Capacitor } from "@capacitor/core";
 
-const API_BASE = "__PORT_5000__".startsWith("__") ? "" : "__PORT_5000__";
+const DEFAULT_NATIVE_API = "https://aim-it-bay.vercel.app";
+const API_BASE =
+  (import.meta as any).env?.VITE_API_URL ||
+  (Capacitor.isNativePlatform() ? DEFAULT_NATIVE_API : "");
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {

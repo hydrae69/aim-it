@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useMemo } from "react";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { apiJson } from "./lib/api";
+import { isNativeApp, syncNativeStepsToday } from "./lib/nativeHealth";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Home, Dumbbell, UtensilsCrossed, TrendingUp, Sparkles } from "lucide-react";
@@ -197,6 +198,22 @@ function AppInner() {
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const runSync = async () => {
+      const res = await syncNativeStepsToday(false);
+      if (res.ok) {
+        queryClient.invalidateQueries({ queryKey: ["/api/steps"] });
+      }
+    };
+    runSync();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") runSync();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
   const handleOnboard = async (form: any) => {

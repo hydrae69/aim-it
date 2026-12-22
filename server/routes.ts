@@ -100,6 +100,20 @@ function verifyPassword(password: string, stored: string): boolean {
 }
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
+  // ─── CORS for Capacitor native Android & iOS apps ───
+  const ALLOWED_ORIGINS = new Set(["capacitor://localhost", "http://localhost", "https://localhost"]);
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && ALLOWED_ORIGINS.has(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,DELETE,OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-sync-token");
+    }
+    if (req.method === "OPTIONS") return res.status(204).end();
+    next();
+  });
+
   // ─── Per-device / authenticated user ID middleware ───
   const IS_PROD = process.env.NODE_ENV === "production";
   const COOKIE_NAME = IS_PROD ? "__Host-fb_uid" : "fb_uid";
