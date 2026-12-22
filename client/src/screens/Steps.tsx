@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Footprints, Play, Pause, Watch, Smartphone, Upload, Copy, Check, ChevronDown, ChevronUp, Flame, MapPin } from "lucide-react";
+import { ArrowLeft, Footprints, Play, Pause, Watch, Smartphone, ChevronDown, ChevronUp, Flame, MapPin } from "lucide-react";
 import { T, G, CARD, C2, MUTED, MUTED2, BLUE, today, clamp } from "../constants";
 import { apiJson } from "../lib/api";
+import { isNativeApp, getNativePlatform, syncNativeStepsToday } from "../lib/nativeHealth";
 
 // Simple peak-detection accelerometer step counter.
 function useStepCounter() {
@@ -132,14 +132,27 @@ export function Steps({ setScreen, todaySteps, stepGoal, refreshSteps }: any) {
   const [committed, setCommitted] = useState(false);
   const [manualVal, setManualVal] = useState<string>("");
   const [savingManual, setSavingManual] = useState(false);
-  const [showConnect, setShowConnect] = useState(true);
-  const [copiedKey, setCopiedKey] = useState<"url" | "token" | null>(null);
-  const [importStatus, setImportStatus] = useState<string | null>(null);
-  const [importing, setImporting] = useState(false);
+  const [showConnect, setShowConnect] = useState(false);
+  const [nativeSyncing, setNativeSyncing] = useState(false);
+  const [nativeMsg, setNativeMsg] = useState<string | null>(null);
+  const nativeMode = isNativeApp();
+  const nativePlatform = getNativePlatform();
 
-  const { data: syncData } = useQuery<{ token: string }>({ queryKey: ["/api/steps/sync-token"] });
-  const syncUrl = typeof window !== "undefined" ? `${window.location.origin}/api/steps/sync` : "/api/steps/sync";
-  const syncToken = syncData?.token || "";
+  const handleNativeSync = async () => {
+    setNativeSyncing(true);
+    setNativeMsg(null);
+    try {
+      const res = await syncNativeStepsToday(true);
+      if (res.ok) {
+        setNativeMsg(`Synced ${(res.steps || 0).toLocaleString()} steps from ${nativePlatform === "ios" ? "Apple Health" : "Health Connect"}!`);
+        refreshSteps?.();
+      } else {
+        setNativeMsg(res.reason || "Could not sync health data");
+      }
+    } finally {
+      setNativeSyncing(false);
+    }
+  };
 
   const target = stepGoal || 8000;
   const totalToday = todaySteps + (committed ? 0 : counter.sessionSteps);
@@ -147,14 +160,6 @@ export function Steps({ setScreen, todaySteps, stepGoal, refreshSteps }: any) {
   const circ = (pct / 100) * 314;
   const kmWalked = (totalToday * 0.00076).toFixed(2);
   const kcalBurned = Math.round(totalToday * 0.04);
-
-  const copyText = async (val: string, which: "url" | "token") => {
-    try {
-      await navigator.clipboard.writeText(val);
-      setCopiedKey(which);
-      setTimeout(() => setCopiedKey(null), 1600);
-    } catch {}
-  };
 
   const commitSession = async () => {
     if (counter.sessionSteps <= 0) return;
@@ -176,26 +181,6 @@ export function Steps({ setScreen, todaySteps, stepGoal, refreshSteps }: any) {
       if (overrideTotal === undefined) setManualVal("");
       refreshSteps?.();
     } finally { setSavingManual(false); }
-  };
-
-  const handleImportFile = async (file: File) => {
-    setImporting(true);
-    setImportStatus(null);
-    try {
-      const text = await file.text();
-      const entries = parseStepExportText(text);
-      if (entries.length === 0) {
-        setImportStatus("No step records found in that file. Try a Google Fit CSV or Apple Health export.xml.");
-        return;
-      }
-      const res = await apiJson<{ ok: boolean; imported: number }>("POST", "/api/steps/import", { entries });
-      setImportStatus(`Synced ${res.imported} day(s) of step history!`);
-      refreshSteps?.();
-    } catch {
-      setImportStatus("Could not read that file.");
-    } finally {
-      setImporting(false);
-    }
   };
 
   return (
@@ -323,50 +308,37 @@ export function Steps({ setScreen, todaySteps, stepGoal, refreshSteps }: any) {
         </button>
 
         {showConnect && (
-          <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 12 }}>
-            {/* Webhook Auto-Sync */}
-            <div style={{ background: C2, borderRadius: 14, padding: 14 }}>
-              <div style={{ fontWeight: 800, fontSize: 13.5, color: "var(--fb-text)", marginBottom: 4 }}>
-                Auto-Sync via iOS Shortcuts / Android MacroDroid
-              </div>
-              <div style={{ fontSize: 12, color: MUTED2, lineHeight: 1.45, marginBottom: 10 }}>
-                Connect <strong>Apple Health / Apple Watch</strong> (iOS Shortcuts) or <strong>Google Fit / Health Connect</strong> (Tasker / MacroDroid) using your personal sync endpoint:
-              </div>
-              <div style={{ display: "grid", gap: 8 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, background: CARD, border: "1px solid var(--fb-border)", borderRadius: 10, padding: "7px 10px" }}>
-                  <code style={{ fontSize: 11, color: "var(--fb-text)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{syncUrl}</code>
-                  <button type="button" onClick={() => copyText(syncUrl, "url")} style={{ background: "var(--fb-primary-soft)", color: G, border: "none", borderRadius: 7, padding: "4px 8px", fontSize: 11, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    {copiedKey === "url" ? <><Check size={12} /> Copied</> : <><Copy size={12} /> URL</>}
-                  </button>
+          <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+            {nativeMode ? (
+              <div style={{ background: "var(--fb-primary-soft)", border: "1px solid var(--fb-primary)", borderRadius: 14, padding: 14 }}>
+                <div style={{ fontWeight: 800, fontSize: 13.5, color: "var(--fb-text)", marginBottom: 4 }}>
+                  {nativePlatform === "ios" ? "Apple Health & Apple Watch" : "Google Health Connect"}
                 </div>
-                {syncToken && (
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, background: CARD, border: "1px solid var(--fb-border)", borderRadius: 10, padding: "7px 10px" }}>
-                    <code style={{ fontSize: 11, color: "var(--fb-text)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{syncToken}</code>
-                    <button type="button" onClick={() => copyText(syncToken, "token")} style={{ background: "var(--fb-primary-soft)", color: G, border: "none", borderRadius: 7, padding: "4px 8px", fontSize: 11, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      {copiedKey === "token" ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Token</>}
-                    </button>
-                  </div>
-                )}
+                <div style={{ fontSize: 12, color: MUTED2, lineHeight: 1.45, marginBottom: 10 }}>
+                  Automatically syncs your daily steps whenever you open FitBharat.
+                </div>
+                <button
+                  type="button"
+                  disabled={nativeSyncing}
+                  onClick={handleNativeSync}
+                  style={{ ...T.btn, padding: "10px 14px", fontSize: 12.5, opacity: nativeSyncing ? 0.6 : 1 }}
+                >
+                  {nativeSyncing ? "Syncing…" : `Sync ${nativePlatform === "ios" ? "Apple Health" : "Health Connect"} Now`}
+                </button>
+                {nativeMsg && <div style={{ fontSize: 12, fontWeight: 700, color: G, marginTop: 8 }}>{nativeMsg}</div>}
               </div>
-              <div style={{ fontSize: 11, color: MUTED2, lineHeight: 1.45, marginTop: 8 }}>
-                <strong>iPhone / Apple Watch:</strong> Shortcuts → <em>Find Health Samples (Steps, Today)</em> → <em>Get Contents of URL (POST JSON)</em> with <code>{`{"token":"...","steps":Samples}`}</code>.
-              </div>
-            </div>
-
-            {/* File Import */}
-            <div style={{ background: C2, borderRadius: 14, padding: 14 }}>
-              <div style={{ fontWeight: 800, fontSize: 13.5, color: "var(--fb-text)", marginBottom: 4 }}>
-                Import Watch / Health Export History
-              </div>
-              <div style={{ fontSize: 12, color: MUTED2, lineHeight: 1.45, marginBottom: 10 }}>
-                Upload an <strong>Apple Health <code>export.xml</code></strong> or <strong>Google Fit / Samsung / Garmin <code>.csv</code></strong> to sync up to 90 days of steps into your Progress graphs.
-              </div>
-              <label style={{ ...T.btn, padding: "10px 14px", fontSize: 12.5, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: importing ? "wait" : "pointer", opacity: importing ? 0.6 : 1 }}>
-                <Upload size={14} /> {importing ? "Importing…" : "Upload CSV or export.xml"}
-                <input type="file" accept=".csv,.xml,.txt" disabled={importing} onChange={(ev) => { const f = ev.target.files?.[0]; if (f) handleImportFile(f); ev.target.value = ""; }} style={{ display: "none" }} />
-              </label>
-              {importStatus && <div style={{ fontSize: 12, fontWeight: 700, color: G, marginTop: 8 }}>{importStatus}</div>}
-            </div>
+            ) : (
+              <>
+                <div style={{ background: C2, borderRadius: 12, padding: 12 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--fb-text)", marginBottom: 3 }}>Apple Health & Apple Watch</div>
+                  <div style={{ fontSize: 12, color: MUTED2, lineHeight: 1.45 }}>Automatic background sync is enabled in the FitBharat iOS app. On the web, use the live phone pedometer or enter your watch steps above.</div>
+                </div>
+                <div style={{ background: C2, borderRadius: 12, padding: 12 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--fb-text)", marginBottom: 3 }}>Google Fit, Health Connect & Smartwatches</div>
+                  <div style={{ fontSize: 12, color: MUTED2, lineHeight: 1.45 }}>Automatic sync with Samsung, Noise, boAt, Garmin & Google Fit is built into the FitBharat Android app.</div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
