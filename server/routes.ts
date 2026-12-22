@@ -350,6 +350,34 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   // ─── Steps ───
   app.get("/api/steps", async (req, res) => res.json(await storage.getStepEntries((req as any).userId)));
+  app.get("/api/steps/sync-token", (req, res) => {
+    res.json({ token: signUid((req as any).userId) });
+  });
+  app.post("/api/steps/sync", async (req, res) => {
+    const rawToken = String(req.body?.token || req.headers["x-sync-token"] || "").trim();
+    const dot = rawToken.indexOf(".");
+    if (dot < 0) return res.status(401).json({ message: "Invalid sync token" });
+    const uid = verifyCookieUid(rawToken);
+    if (!uid) return res.status(401).json({ message: "Invalid sync token" });
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.date || "")) ? String(req.body.date) : today();
+    const steps = Math.max(0, Math.min(200000, Math.floor(Number(req.body?.steps) || 0)));
+    const saved = await storage.upsertStepEntry(uid, date, steps);
+    res.json({ ok: true, ...saved });
+  });
+  app.post("/api/steps/import", async (req, res) => {
+    const uid = (req as any).userId;
+    const entries = Array.isArray(req.body?.entries) ? req.body.entries.slice(0, 90) : [];
+    let imported = 0;
+    for (const item of entries) {
+      const date = String(item?.date || "").slice(0, 10);
+      const steps = Math.max(0, Math.min(200000, Math.floor(Number(item?.steps) || 0)));
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date) && steps > 0) {
+        await storage.upsertStepEntry(uid, date, steps);
+        imported++;
+      }
+    }
+    res.json({ ok: true, imported });
+  });
   app.get("/api/steps/:date", async (req, res) => res.json((await storage.getStepEntry((req as any).userId, req.params.date)) || { date: req.params.date, steps: 0 }));
   app.post("/api/steps", async (req, res) => {
     const date = req.body.date || today();
