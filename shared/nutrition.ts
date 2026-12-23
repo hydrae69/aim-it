@@ -28,6 +28,7 @@ export interface NutritionTargets {
   weeklyKgPace: number;
   dailyDelta: number;
   isCustomCalories: boolean;
+  warning: string | null;
 }
 
 const ACTIVITY_MULTIPLIER: Record<ActivityLevel, number> = {
@@ -85,7 +86,7 @@ export function calcNutritionTargets(p: NutritionProfileInput | null | undefined
   const rawCal = Math.max(1300, tdee + dailyDelta);
   const autoCalTarget = Math.round(rawCal / 10) * 10;
   const parsedCustom = Number(p?.customCalories);
-  const isCustomCalories = Number.isFinite(parsedCustom) && parsedCustom >= 900 && parsedCustom <= 6000;
+  const isCustomCalories = Number.isFinite(parsedCustom) && parsedCustom >= 1200 && parsedCustom <= 6000;
   const calTarget = isCustomCalories ? Math.round(parsedCustom) : autoCalTarget;
   const effectiveDelta = isCustomCalories ? calTarget - tdee : dailyDelta;
   const weeklyKgPace = Math.round(((effectiveDelta * 7) / 7700) * 100) / 100;
@@ -95,6 +96,13 @@ export function calcNutritionTargets(p: NutritionProfileInput | null | undefined
   const fatTarget = Math.round((calTarget * 0.25) / 9);
   const remainingForCarbs = Math.max(calTarget * 0.2, calTarget - proteinTarget * 4 - fatTarget * 9);
   const carbTarget = Math.round(remainingForCarbs / 4);
+
+  let warning: string | null = null;
+  if (goal === "gain" && calTarget < tdee) {
+    warning = `Set to Build Muscle, but ${calTarget.toLocaleString()} kcal is below your ${tdee.toLocaleString()} kcal maintenance — aim for ${(tdee + 250).toLocaleString()}+ kcal to gain muscle.`;
+  } else if (isCustomCalories && calTarget < 1300) {
+    warning = `Very low calorie target (${calTarget.toLocaleString()} kcal) — prioritize hitting ${proteinTarget}g protein.`;
+  }
 
   return {
     bmr,
@@ -109,5 +117,6 @@ export function calcNutritionTargets(p: NutritionProfileInput | null | undefined
     weeklyKgPace,
     dailyDelta: effectiveDelta,
     isCustomCalories,
+    warning,
   };
 }
