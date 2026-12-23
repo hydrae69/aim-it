@@ -219,3 +219,23 @@
   .hover-elevate, .active-elevate, .hover-elevate-2, .active-elevate-2 { position: relative; }
   .hover-elevate:hover { background-color: hsl(var(--muted)); }
 }
+
+@keyframes fbShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.fb-skeleton {
+  background: linear-gradient(90deg, var(--fb-card-soft) 25%, var(--fb-border) 50%, var(--fb-card-soft) 75%);
+  background-size: 200% 100%;
+  animation: fbShimmer 1.3s ease-in-out infinite;
+  border-radius: 10px;
+}
+
+button {
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
