@@ -94,7 +94,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
   const bmi = bmiInfo(bmiVal);
   const dayIdx = new Date().getDay();
   const suggested = DAY_PLAN[dayIdx] ? PLANS.find((p) => p.id === DAY_PLAN[dayIdx]) : null;
-  const { calTarget, proteinTarget, carbTarget, fatTarget, targetWeight, targetWeeks, currentWeek, weeklyKgPace, isCustomCalories } = calcNutritionTargets(profile);
+  const { calTarget, proteinTarget, carbTarget, fatTarget, targetWeight, targetWeeks, currentWeek, weeklyKgPace, isCustomCalories, warning } = calcNutritionTargets(profile);
   const totCal = r1(dietEntries.reduce((a: number, e: any) => a + e.cal, 0));
   const totP = r1(dietEntries.reduce((a: number, e: any) => a + e.protein, 0));
   const totC = r1(dietEntries.reduce((a: number, e: any) => a + e.carbs, 0));
@@ -751,7 +751,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
                   <input
                     type="number"
-                    min={900}
+                    min={1200}
                     max={6000}
                     step={50}
                     value={customCalDraft}
@@ -769,7 +769,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
                   />
                   <button
                     type="button"
-                    disabled={savingCal || !customCalDraft || Number(customCalDraft) < 900}
+                    disabled={savingCal || !customCalDraft || Number(customCalDraft) < 1200}
                     onClick={() => saveQuickCal(Math.round(Number(customCalDraft)))}
                     style={{
                       background: "var(--fb-primary)",
@@ -804,6 +804,11 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
                       Auto
                     </button>
                   )}
+                </div>
+              )}
+              {warning && (
+                <div style={{ fontSize: 11, color: "var(--fb-warn)", fontWeight: 700, marginTop: 6, lineHeight: 1.35 }}>
+                  {warning}
                 </div>
               )}
             </div>

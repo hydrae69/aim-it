@@ -123,7 +123,7 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
     }
   };
 
-  const { calTarget, proteinTarget, bmr, tdee, targetWeight, targetWeeks, currentWeek, weeklyKgPace, isCustomCalories } = calcNutritionTargets(profile);
+  const { calTarget, proteinTarget, bmr, tdee, targetWeight, targetWeeks, currentWeek, weeklyKgPace, isCustomCalories, warning } = calcNutritionTargets(profile);
   const autoPreview = calcNutritionTargets({ ...profile, customCalories: null });
 
   const actLabel: Record<string, string> = {
@@ -528,29 +528,34 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               <input
                 type="number"
-                min={900}
+                min={1200}
                 max={6000}
                 step={50}
-                placeholder={`Auto: ${autoPreview.calTarget} kcal`}
+                placeholder={`Auto: ${autoPreview.calTarget} kcal (min 1200)`}
                 value={customCalInput}
                 onChange={(e) => setCustomCalInput(e.target.value)}
                 style={{ ...T.input, flex: 1 }}
               />
               <button
                 type="button"
-                disabled={calBusy || !customCalInput || Number(customCalInput) < 900}
+                disabled={calBusy || !customCalInput || Number(customCalInput) < 1200}
                 onClick={() => saveCustomCalories(Math.round(Number(customCalInput)))}
                 style={{
                   ...T.btn,
                   width: "auto",
                   padding: "0 16px",
                   fontSize: 13,
-                  opacity: (calBusy || !customCalInput || Number(customCalInput) < 900) ? 0.55 : 1,
+                  opacity: (calBusy || !customCalInput || Number(customCalInput) < 1200) ? 0.55 : 1,
                 }}
               >
                 Apply
               </button>
             </div>
+            {warning && (
+              <div style={{ fontSize: 11.5, color: "var(--fb-warn)", fontWeight: 700, marginTop: 8, lineHeight: 1.4 }}>
+                {warning}
+              </div>
+            )}
             {isCustomCalories && (
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
                 <span style={{ fontSize: 11.5, color: G, fontWeight: 700 }}>

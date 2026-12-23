@@ -114,6 +114,7 @@ type CustomPlanRow = { id: number; name: string; emoji: string; exercises: strin
 
 export function Workouts({ setScreen, setViewPlan }: any) {
   const [builderOpen, setBuilderOpen] = useState(false);
+  const [splitFilter, setSplitFilter] = useState<"all" | "ppl" | "upper_lower" | "bro" | "full">("all");
   const { data: customPlans = [] } = useQuery<CustomPlanRow[]>({ queryKey: ["/api/custom-plans"] });
 
   const deletePlan = useMutation({
@@ -211,7 +212,37 @@ export function Workouts({ setScreen, setViewPlan }: any) {
 
       {/* Built-in plans */}
       <div style={{ fontSize: 12, fontWeight: 700, color: MUTED2, textTransform: "uppercase", letterSpacing: 0.6, marginTop: 22, marginBottom: 10 }}>Recommended Splits</div>
-      {PLANS.map((p: any) => {
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+        {([
+          ["all", "All Splits"],
+          ["ppl", "Push-Pull-Legs"],
+          ["upper_lower", "Upper / Lower"],
+          ["bro", "Body-Part"],
+          ["full", "Full & Core"],
+        ] as const).map(([id, label]) => {
+          const active = splitFilter === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setSplitFilter(id)}
+              style={{
+                border: `1px solid ${active ? G : BORDER}`,
+                background: active ? G_SOFT : CARD,
+                color: active ? G : MUTED2,
+                borderRadius: 99,
+                padding: "6px 11px",
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      {PLANS.filter((p: any) => splitFilter === "all" || p.split === splitFilter).map((p: any) => {
         const PlanIcon = p.id === "push" ? Dumbbell : p.id === "pull" ? Activity : p.id === "legs" ? Zap : p.id === "core" ? Flame : Target;
         return (
           <div
