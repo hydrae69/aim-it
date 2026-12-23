@@ -125,6 +125,13 @@ export const supportTickets = sqliteTable("support_tickets", {
   createdAt: text("created_at").notNull(),
 });
 
+export const friendships = sqliteTable("friendships", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: text("user_id").notNull(),
+  friendId: text("friend_id").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
 // Insert schemas
 export const insertProfileSchema = createInsertSchema(profile);
 export const insertSubscriptionSchema = createInsertSchema(subscription);
