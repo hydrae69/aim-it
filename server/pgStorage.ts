@@ -127,6 +127,12 @@ export function createPgStorage(databaseUrl: string) {
             status TEXT NOT NULL DEFAULT 'open',
             created_at TEXT NOT NULL
           );
+          CREATE TABLE IF NOT EXISTS friendships (
+            id SERIAL PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            friend_id TEXT NOT NULL,
+            created_at TEXT NOT NULL
+          );
         `);
         await pool.query(`
           ALTER TABLE profile ADD COLUMN IF NOT EXISTS target_weight DOUBLE PRECISION;
@@ -565,6 +571,67 @@ export function createPgStorage(databaseUrl: string) {
         status: r.status,
         createdAt: r.created_at,
       };
+    },
+
+    async addFriendByCode(userId: string, rawCode: string, createdAt: string): Promise<{ ok: boolean; message?: string; friendName?: string }> {
+      await ensureTables();
+      const code = rawCode.trim().replace(/^fb-/i, "").toLowerCase();
+      if (code.length < 4) return { ok: false, message: "Enter your friend's 6-character code" };
+      const { rows } = await pool.query(
+        "SELECT user_id, name FROM profile WHERE LOWER(user_id) LIKE $1 LIMIT 1",
+        [`u_${code}%`]
+      );
+      if (!rows[0]) return { ok: false, message: "No user found with that code" };
+      const friendId = rows[0].user_id;
+      if (friendId === userId) return { ok: false, message: "That's your own code!" };
+      const { rows: dup } = await pool.query(
+        "SELECT id FROM friendships WHERE user_id = $1 AND friend_id = $2",
+        [userId, friendId]
+      );
+      if (!dup[0]) {
+        await pool.query(
+          "INSERT INTO friendships (user_id, friend_id, created_at) VALUES ($1, $2, $3)",
+          [userId, friendId, createdAt]
+        );
+      }
+      return { ok: true, friendName: rows[0].name };
+    },
+
+    async removeFriend(userId: string, friendId: string): Promise<void> {
+      await ensureTables();
+      await pool.query("DELETE FROM friendships WHERE user_id = $1 AND friend_id = $2", [userId, friendId]);
+    },
+
+    async getFriendLeaderboard(userId: string, date: string) {
+      await ensureTables();
+      const { rows: fRows } = await pool.query("SELECT friend_id FROM friendships WHERE user_id = $1", [userId]);
+      const ids = Array.from(new Set([userId, ...fRows.map((r) => r.friend_id)]));
+      const { rows: profiles } = await pool.query("SELECT user_id, name, avatar_url, streak FROM profile WHERE user_id = ANY($1)", [ids]);
+      const { rows: stepRows } = await pool.query("SELECT user_id, steps FROM step_entries WHERE user_id = ANY($1) AND date = $2", [ids, date]);
+      const { rows: dietRows } = await pool.query(
+        "SELECT user_id, COALESCE(SUM(cal),0) AS cal, COALESCE(SUM(protein),0) AS protein FROM diet_entries WHERE user_id = ANY($1) AND date = $2 GROUP BY user_id",
+        [ids, date]
+      );
+      const stepMap = new Map(stepRows.map((r) => [r.user_id, Number(r.steps) || 0]));
+      const dietMap = new Map(dietRows.map((r) => [r.user_id, { cal: Math.round(Number(r.cal) || 0), protein: Math.round(Number(r.protein) || 0) }]));
+      const entries = profiles.map((p) => {
+        const steps = stepMap.get(p.user_id) || 0;
+        const d = dietMap.get(p.user_id) || { cal: 0, protein: 0 };
+        return {
+          userId: p.user_id,
+          name: p.name,
+          avatarUrl: p.avatar_url || null,
+          streak: Number(p.streak || 0),
+          steps,
+          burnedCal: Math.round(steps * 0.04),
+          eatenCal: d.cal,
+          protein: d.protein,
+          isMe: p.user_id === userId,
+        };
+      });
+      entries.sort((a, b) => b.steps - a.steps || b.eatenCal - a.eatenCal);
+      const myCode = userId.startsWith("u_") ? userId.slice(2, 8).toUpperCase() : userId.slice(0, 6).toUpperCase();
+      return { myCode: `FB-${myCode}`, entries };
     },
   };
 

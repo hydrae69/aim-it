@@ -1,5 +1,5 @@
 import {
-  users, profile, subscription, weightEntries, stepEntries, workoutLog, dietEntries, waterEntries, bodyMeasurements, customPlans, workoutSets, supportTickets,
+  users, profile, subscription, weightEntries, stepEntries, workoutLog, dietEntries, waterEntries, bodyMeasurements, customPlans, workoutSets, supportTickets, friendships,
 } from "../shared/schema.js";
 import type {
   Profile, InsertProfile, Subscription, InsertSubscription,
@@ -131,6 +131,12 @@ async function createSqliteStorage(): Promise<StorageBackend> {
       subject TEXT NOT NULL,
       message TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'open',
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS friendships (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      friend_id TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
   `);
@@ -388,6 +394,52 @@ async function createSqliteStorage(): Promise<StorageBackend> {
     async addSupportTicket(userId: string, t: Omit<InsertSupportTicket, "userId">): Promise<SupportTicket> {
       return db.insert(supportTickets).values({ ...t, userId } as InsertSupportTicket).returning().get();
     },
+
+    async addFriendByCode(userId: string, rawCode: string, createdAt: string): Promise<{ ok: boolean; message?: string; friendName?: string }> {
+      const code = rawCode.trim().replace(/^fb-/i, "").toLowerCase();
+      if (code.length < 4) return { ok: false, message: "Enter your friend's 6-character code" };
+      const allProfs = db.select().from(profile).all();
+      const match = allProfs.find((p) => p.userId.toLowerCase().startsWith(`u_${code}`) || p.userId.toLowerCase().startsWith(code));
+      if (!match) return { ok: false, message: "No user found with that code" };
+      if (match.userId === userId) return { ok: false, message: "That's your own code!" };
+      const dup = db.select().from(friendships).where(and(eq(friendships.userId, userId), eq(friendships.friendId, match.userId))).get();
+      if (!dup) {
+        db.insert(friendships).values({ userId, friendId: match.userId, createdAt }).run();
+      }
+      return { ok: true, friendName: match.name };
+    },
+
+    async removeFriend(userId: string, friendId: string): Promise<void> {
+      db.delete(friendships).where(and(eq(friendships.userId, userId), eq(friendships.friendId, friendId))).run();
+    },
+
+    async getFriendLeaderboard(userId: string, date: string) {
+      const fRows = db.select().from(friendships).where(eq(friendships.userId, userId)).all();
+      const ids = Array.from(new Set([userId, ...fRows.map((r) => r.friendId)]));
+      const entries = ids.map((id) => {
+        const p = db.select().from(profile).where(eq(profile.userId, id)).get();
+        if (!p) return null;
+        const st = db.select().from(stepEntries).where(and(eq(stepEntries.userId, id), eq(stepEntries.date, date))).get();
+        const dRows = db.select().from(dietEntries).where(and(eq(dietEntries.userId, id), eq(dietEntries.date, date))).all();
+        const steps = st?.steps || 0;
+        const eatenCal = Math.round(dRows.reduce((s, r) => s + (r.cal || 0), 0));
+        const protein = Math.round(dRows.reduce((s, r) => s + (r.protein || 0), 0));
+        return {
+          userId: p.userId,
+          name: p.name,
+          avatarUrl: p.avatarUrl || null,
+          streak: p.streak || 0,
+          steps,
+          burnedCal: Math.round(steps * 0.04),
+          eatenCal,
+          protein,
+          isMe: p.userId === userId,
+        };
+      }).filter(Boolean) as any[];
+      entries.sort((a, b) => b.steps - a.steps || b.eatenCal - a.eatenCal);
+      const myCode = userId.startsWith("u_") ? userId.slice(2, 8).toUpperCase() : userId.slice(0, 6).toUpperCase();
+      return { myCode: `FB-${myCode}`, entries };
+    },
   };
 
   return api;
@@ -437,4 +489,7 @@ export const storage: StorageBackend = {
   getExercisePRs: async (userId) => (await getBackend()).getExercisePRs(userId),
   getSupportTickets: async (userId) => (await getBackend()).getSupportTickets(userId),
   addSupportTicket: async (userId, t) => (await getBackend()).addSupportTicket(userId, t),
+  addFriendByCode: async (userId, code, createdAt) => (await getBackend()).addFriendByCode(userId, code, createdAt),
+  removeFriend: async (userId, friendId) => (await getBackend()).removeFriend(userId, friendId),
+  getFriendLeaderboard: async (userId, date) => (await getBackend()).getFriendLeaderboard(userId, date),
 };

@@ -1030,6 +1030,86 @@ Return ONLY valid JSON, no markdown:
     res.json(saved);
   });
 
+  // ─── Friends Leaderboard & Challenges ───
+  app.get("/api/friends/leaderboard", async (req, res) => {
+    const date = String(req.query?.date || today()).slice(0, 10);
+    res.json(await storage.getFriendLeaderboard((req as any).userId, date));
+  });
+  app.post("/api/friends/add", async (req, res) => {
+    const code = String(req.body?.code || "").trim();
+    const out = await storage.addFriendByCode((req as any).userId, code, today());
+    if (!out.ok) return res.status(400).json({ message: out.message });
+    res.json(out);
+  });
+  app.delete("/api/friends/:friendId", async (req, res) => {
+    await storage.removeFriend((req as any).userId, String(req.params.friendId));
+    res.json({ ok: true });
+  });
+
+  // ─── 1D Barcode Food Lookup (OpenFoodFacts + optional Vision digit fallback) ───
+  app.get("/api/food/barcode/:code", async (req, res) => {
+    const code = String(req.params.code || "").replace(/\D/g, "");
+    if (code.length < 8 || code.length > 14) {
+      return res.status(400).json({ found: false, message: "Invalid barcode number" });
+    }
+    try {
+      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json`, {
+        headers: { "User-Agent": "FitBharat/1.0" },
+      });
+      if (!r.ok) return res.json({ found: false });
+      const data: any = await r.json();
+      const p = data?.product;
+      if (!p || data?.status !== 1) return res.json({ found: false });
+      const n = p.nutriments || {};
+      const cal = Math.round(Number(n["energy-kcal_100g"] ?? n["energy-kcal"] ?? 0));
+      const protein = Math.round((Number(n.proteins_100g ?? n.proteins ?? 0)) * 10) / 10;
+      const carbs = Math.round((Number(n.carbohydrates_100g ?? n.carbohydrates ?? 0)) * 10) / 10;
+      const fat = Math.round((Number(n.fat_100g ?? n.fat ?? 0)) * 10) / 10;
+      const servingGrams = Math.max(5, Math.round(parseFloat(String(p.serving_quantity || "100")) || 100));
+      res.json({
+        found: true,
+        code,
+        name: String(p.product_name || p.generic_name || `Product ${code}`).slice(0, 60),
+        emoji: "📦",
+        servingGrams,
+        cal,
+        protein,
+        carbs,
+        fat,
+      });
+    } catch {
+      res.json({ found: false });
+    }
+  });
+
+  app.post("/api/ai/read-barcode", async (req, res) => {
+    if (!AI_PROVIDER || AI_PROVIDER !== "gemini") {
+      return res.status(503).json({ message: "AI not configured" });
+    }
+    const { imageBase64, mimeType } = req.body || {};
+    if (typeof imageBase64 !== "string" || !imageBase64) return res.status(400).json({ message: "imageBase64 required" });
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_KEY}`;
+      const body = {
+        contents: [{
+          role: "user",
+          parts: [
+            { text: "Read the numeric barcode digits (8 to 13 digits, EAN/UPC) from this image. Reply with ONLY the digits, or NONE if unreadable." },
+            { inlineData: { mimeType: mimeType || "image/jpeg", data: imageBase64 } },
+          ],
+        }],
+        generationConfig: { maxOutputTokens: 32, temperature: 0 },
+      };
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data: any = await r.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") || "";
+      const digits = raw.replace(/\D/g, "");
+      res.json({ code: digits.length >= 8 && digits.length <= 14 ? digits : null });
+    } catch {
+      res.json({ code: null });
+    }
+  });
+
   app.get("/api/config", (_req, res) => {
     res.json({
       aiConfigured: Boolean(AI_PROVIDER),
