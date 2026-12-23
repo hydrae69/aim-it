@@ -153,14 +153,16 @@ function AppInner() {
   const [viewPlan, setViewPlan] = useState<any>(null);
   const [selectedDate, setSelectedDate] = useState<string>(today());
 
-  // Bootstrap data
+  // Bootstrap data: fetch profile first so a new browser establishes one single session cookie before parallel queries fire
   const profileQ = useQuery<any>({ queryKey: ["/api/profile"] });
-  const subQ = useQuery<any>({ queryKey: ["/api/subscription"] });
-  const workoutsQ = useQuery<any[]>({ queryKey: ["/api/workouts"] });
-  const weightQ = useQuery<any[]>({ queryKey: ["/api/weight"] });
-  const stepsListQ = useQuery<any[]>({ queryKey: ["/api/steps"] });
-  const dietQ = useQuery<any[]>({ queryKey: ["/api/diet", selectedDate] });
-  const waterQ = useQuery<any>({ queryKey: ["/api/water", selectedDate] });
+  const hasSession = profileQ.isFetched;
+  const hasProfile = Boolean(profileQ.data?.name);
+  const subQ = useQuery<any>({ queryKey: ["/api/subscription"], enabled: hasSession });
+  const workoutsQ = useQuery<any[]>({ queryKey: ["/api/workouts"], enabled: hasProfile });
+  const weightQ = useQuery<any[]>({ queryKey: ["/api/weight"], enabled: hasProfile });
+  const stepsListQ = useQuery<any[]>({ queryKey: ["/api/steps"], enabled: hasProfile });
+  const dietQ = useQuery<any[]>({ queryKey: ["/api/diet", selectedDate], enabled: hasProfile });
+  const waterQ = useQuery<any>({ queryKey: ["/api/water", selectedDate], enabled: hasProfile });
 
   const profile = profileQ.data;
   const subscription = subQ.data;
