@@ -127,6 +127,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   }
 
   app.use((req, res, next) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.setHeader("Pragma", "no-cache");
     let uid = verifyCookieUid(parseCookie(req.headers.cookie, COOKIE_NAME));
     if (!uid) {
       uid = newUid();
