@@ -50,7 +50,7 @@ export const SHADOW_PRIMARY = "var(--fb-shadow-primary)";
 export const APP = "FitBharat";
 
 export const PLANS = [
-  { id: "push", name: "Push Day", emoji: "💪", tag: "Chest · Shoulders · Triceps", dur: "35 min", level: "Intermediate", grad: ["#5B7CFA", "#7C3AED"], exercises: [
+  { id: "push", split: "ppl", name: "Push Day", emoji: "💪", tag: "Chest · Shoulders · Triceps", dur: "35 min", level: "Intermediate", grad: ["#5B7CFA", "#7C3AED"], exercises: [
     { name: "Push-ups", sets: 3, reps: "15-20", rest: 60, tip: "Keep core tight, full range of motion" },
     { name: "Pike Push-ups", sets: 3, reps: "12-15", rest: 60, tip: "Hips high — targets your shoulders" },
     { name: "Diamond Push-ups", sets: 3, reps: "10-12", rest: 60, tip: "Hands form a diamond under chest" },
@@ -58,7 +58,7 @@ export const PLANS = [
     { name: "Tricep Dips (Chair)", sets: 3, reps: "12-15", rest: 60, tip: "Lower slowly for maximum burn" },
     { name: "Shoulder Tap Plank", sets: 3, reps: "20 each side", rest: 45, tip: "Minimise hip rotation throughout" },
   ]},
-  { id: "pull", name: "Pull Day", emoji: "🏋️", tag: "Back · Biceps", dur: "35 min", level: "Intermediate", grad: ["#7C3AED", "#EC4899"], exercises: [
+  { id: "pull", split: "ppl", name: "Pull Day", emoji: "🏋️", tag: "Back · Biceps", dur: "35 min", level: "Intermediate", grad: ["#7C3AED", "#EC4899"], exercises: [
     { name: "Pull-ups", sets: 3, reps: "Max reps", rest: 90, tip: "Full hang at bottom, chin over bar" },
     { name: "Inverted Rows", sets: 3, reps: "12-15", rest: 60, tip: "Use a sturdy table or low bar" },
     { name: "Superman Hold", sets: 3, reps: "15 reps", rest: 45, tip: "Squeeze glutes and back at top" },
@@ -66,7 +66,7 @@ export const PLANS = [
     { name: "Towel Bicep Curls", sets: 3, reps: "15", rest: 45, tip: "Loop towel under foot, curl up" },
     { name: "Face Pulls (Towel)", sets: 3, reps: "15", rest: 45, tip: "Pull to eye level, elbows flared wide" },
   ]},
-  { id: "legs", name: "Leg Day", emoji: "🦵", tag: "Quads · Hamstrings · Glutes", dur: "40 min", level: "Beginner", grad: ["#00B884", "#0EA5E9"], exercises: [
+  { id: "legs", split: "ppl", name: "Leg Day", emoji: "🦵", tag: "Quads · Hamstrings · Glutes", dur: "40 min", level: "Beginner", grad: ["#00B884", "#0EA5E9"], exercises: [
     { name: "Squats", sets: 4, reps: "20", rest: 60, tip: "Knees track over toes, chest up tall" },
     { name: "Reverse Lunges", sets: 3, reps: "15 each", rest: 60, tip: "Front knee at 90 deg, back knee near floor" },
     { name: "Glute Bridges", sets: 3, reps: "20", rest: 45, tip: "Squeeze glutes hard at the top" },
@@ -74,7 +74,39 @@ export const PLANS = [
     { name: "Calf Raises", sets: 3, reps: "25", rest: 45, tip: "Pause at top, lower slowly" },
     { name: "Jump Squats", sets: 3, reps: "15", rest: 60, tip: "Land softly, absorb with your knees" },
   ]},
-  { id: "core", name: "Core Day", emoji: "🔥", tag: "Abs · Obliques · Lower Back", dur: "25 min", level: "Beginner", grad: ["#F59E0B", "#F97066"], exercises: [
+  { id: "upper", split: "upper_lower", name: "Upper Body", emoji: "💥", tag: "Chest · Back · Shoulders · Arms", dur: "40 min", level: "Intermediate", grad: ["#5B7CFA", "#00B884"], exercises: [
+    { name: "Push-ups", sets: 3, reps: "12-15", rest: 60, tip: "Controlled descent, elbows at 45 deg" },
+    { name: "Inverted Rows", sets: 3, reps: "12", rest: 60, tip: "Pull chest to bar/table, squeeze shoulder blades" },
+    { name: "Pike Push-ups", sets: 3, reps: "10-12", rest: 60, tip: "Hips high to load front delts" },
+    { name: "Pull-ups", sets: 3, reps: "Max reps", rest: 90, tip: "Full range of motion" },
+    { name: "Tricep Dips (Chair)", sets: 3, reps: "12", rest: 45, tip: "Keep back close to bench" },
+  ]},
+  { id: "lower", split: "upper_lower", name: "Lower Body", emoji: "🦵", tag: "Quads · Glutes · Hamstrings · Core", dur: "35 min", level: "Beginner", grad: ["#00B884", "#0EA5E9"], exercises: [
+    { name: "Squats", sets: 4, reps: "15-20", rest: 60, tip: "Depth below parallel, chest tall" },
+    { name: "Reverse Lunges", sets: 3, reps: "12 each", rest: 60, tip: "Drive through front heel" },
+    { name: "Glute Bridges", sets: 3, reps: "20", rest: 45, tip: "2-second squeeze at top" },
+    { name: "Calf Raises", sets: 3, reps: "25", rest: 30, tip: "Full stretch at bottom" },
+    { name: "Plank", sets: 3, reps: "45s hold", rest: 30, tip: "Brace core tight" },
+  ]},
+  { id: "chest_tri", split: "bro", name: "Chest & Triceps", emoji: "🔥", tag: "Bro Split · Day 1", dur: "35 min", level: "Intermediate", grad: ["#F97066", "#F59E0B"], exercises: [
+    { name: "Push-ups", sets: 4, reps: "15", rest: 60, tip: "Full chest stretch at bottom" },
+    { name: "Wide Push-ups", sets: 3, reps: "15", rest: 60, tip: "Focus on outer chest squeeze" },
+    { name: "Diamond Push-ups", sets: 3, reps: "10-12", rest: 60, tip: "Keep elbows tucked for triceps" },
+    { name: "Tricep Dips (Chair)", sets: 3, reps: "15", rest: 45, tip: "Lock out at the top" },
+  ]},
+  { id: "back_bi", split: "bro", name: "Back & Biceps", emoji: "💪", tag: "Bro Split · Day 2", dur: "35 min", level: "Intermediate", grad: ["#7C3AED", "#5B7CFA"], exercises: [
+    { name: "Pull-ups", sets: 4, reps: "Max reps", rest: 90, tip: "Lead with chest to the bar" },
+    { name: "Inverted Rows", sets: 3, reps: "12", rest: 60, tip: "Pause 1s at the top" },
+    { name: "Doorframe Rows", sets: 3, reps: "12", rest: 45, tip: "Control the negative" },
+    { name: "Towel Bicep Curls", sets: 3, reps: "15", rest: 45, tip: "Keep elbows pinned to sides" },
+  ]},
+  { id: "shoulders_arms", split: "bro", name: "Shoulders & Arms", emoji: "⚡", tag: "Bro Split · Day 3", dur: "30 min", level: "Intermediate", grad: ["#EC4899", "#F59E0B"], exercises: [
+    { name: "Pike Push-ups", sets: 4, reps: "12", rest: 60, tip: "Press overhead with control" },
+    { name: "Shoulder Tap Plank", sets: 3, reps: "20 each", rest: 45, tip: "Keep hips square" },
+    { name: "Diamond Push-ups", sets: 3, reps: "12", rest: 45, tip: "Tricep focus" },
+    { name: "Towel Bicep Curls", sets: 3, reps: "15", rest: 45, tip: "Slow 3-second lower" },
+  ]},
+  { id: "core", split: "full", name: "Core Day", emoji: "🔥", tag: "Abs · Obliques · Lower Back", dur: "25 min", level: "Beginner", grad: ["#F59E0B", "#F97066"], exercises: [
     { name: "Plank", sets: 3, reps: "45s hold", rest: 30, tip: "Straight line from head to heels" },
     { name: "Crunches", sets: 3, reps: "25", rest: 30, tip: "Exhale at top, do not pull your neck" },
     { name: "Bicycle Crunches", sets: 3, reps: "20 each", rest: 30, tip: "Slow and controlled rotation" },
@@ -82,7 +114,7 @@ export const PLANS = [
     { name: "Mountain Climbers", sets: 3, reps: "30s", rest: 30, tip: "Hips level, drive knees fast" },
     { name: "Russian Twists", sets: 3, reps: "20 each", rest: 30, tip: "Lift feet off ground for harder version" },
   ]},
-  { id: "fullbody", name: "Full Body", emoji: "⚡", tag: "All Muscle Groups", dur: "45 min", level: "Advanced", grad: ["#EC4899", "#5B7CFA"], exercises: [
+  { id: "fullbody", split: "full", name: "Full Body", emoji: "⚡", tag: "All Muscle Groups · 3x/wk", dur: "45 min", level: "Beginner", grad: ["#EC4899", "#5B7CFA"], exercises: [
     { name: "Burpees", sets: 3, reps: "10", rest: 60, tip: "Chest to floor, explosive jump at top" },
     { name: "Push-ups", sets: 3, reps: "15", rest: 45, tip: "Maintain form throughout every rep" },
     { name: "Squats", sets: 3, reps: "20", rest: 45, tip: "Deep squat, full range of motion" },
