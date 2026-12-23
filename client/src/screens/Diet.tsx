@@ -52,7 +52,8 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
   const [suggestedPlan, setSuggestedPlan] = useState<{ summary: string; meals: any[] } | null>(null);
   const [loggedIdx, setLoggedIdx] = useState<number[]>([]);
   const [snapOpen, setSnapOpen] = useState(false);
-  const [snapMode, setSnapMode] = useState<"meal" | "label">("meal");
+  const [snapMode, setSnapMode] = useState<"meal" | "label" | "barcode">("meal");
+  const [barcodeInput, setBarcodeInput] = useState("");
   const [snapNote, setSnapNote] = useState("");
   const [snapMeal, setSnapMeal] = useState("Lunch");
   const [snapLoading, setSnapLoading] = useState(false);
@@ -200,6 +201,30 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
     return { base64: btoa(bin), mimeType: file.type || "image/jpeg" };
   }
 
+  const lookupBarcode = async (rawCode: string) => {
+    const clean = rawCode.replace(/\D/g, "");
+    if (clean.length < 8) {
+      setSnapError("Enter an 8–13 digit barcode number.");
+      return;
+    }
+    setSnapLoading(true);
+    setSnapError(null);
+    setLabelResult(null);
+    try {
+      const data = await apiJson<any>("GET", `/api/food/barcode/${clean}`);
+      if (data?.found) {
+        setLabelResult(data);
+        setLabelGrams(String(data.servingGrams || 100));
+      } else {
+        setSnapError(`Barcode ${clean} not in database — tap "Label" above to scan its Nutrition Facts table instead.`);
+      }
+    } catch {
+      setSnapError("Couldn't look up that barcode right now.");
+    } finally {
+      setSnapLoading(false);
+    }
+  };
+
   const analyzeMealPhoto = async (file: File) => {
     setSnapLoading(true);
     setSnapError(null);
@@ -207,6 +232,30 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
     setLabelResult(null);
     setSnapLoggedIdx([]);
     try {
+      if (snapMode === "barcode") {
+        let code: string | null = null;
+        const BD = (window as any).BarcodeDetector;
+        if (typeof BD === "function") {
+          try {
+            const detector = new BD({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"] });
+            const bmp = await createImageBitmap(file);
+            const hits = await detector.detect(bmp);
+            if (hits?.[0]?.rawValue) code = String(hits[0].rawValue).replace(/\D/g, "");
+          } catch {}
+        }
+        if (!code) {
+          const { base64: imageBase64, mimeType } = await compressImageToBase64(file);
+          const aiRes = await apiJson<{ code: string | null }>("POST", "/api/ai/read-barcode", { imageBase64, mimeType });
+          code = aiRes?.code || null;
+        }
+        if (!code) {
+          setSnapError("Couldn't read barcode digits — try typing the number below or switch to Label mode.");
+          return;
+        }
+        setBarcodeInput(code);
+        await lookupBarcode(code);
+        return;
+      }
       const { base64: imageBase64, mimeType } = await compressImageToBase64(file);
       if (snapMode === "label") {
         const data = await apiJson<any>("POST", "/api/ai/scan-label", { imageBase64, mimeType });
@@ -322,14 +371,29 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
 
   const FoodRow = ({ food }: any) => {
     const isAi = food.id && String(food.id).startsWith("ai_");
+    const totalMacro = Math.max(1, (food.protein || 0) + (food.carbs || 0) + (food.fat || 0));
+    const protPct = Math.min(100, Math.round(((food.protein || 0) / totalMacro) * 100));
+    const ringLen = 100.5;
+    const protStroke = (protPct / 100) * ringLen;
     return (
       <div onClick={() => selectFoodItem(food)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderBottom: "1px solid var(--fb-border)", cursor: "pointer" }}>
-        <div style={{ width: 38, height: 38, background: isAi ? "var(--fb-secondary-soft)" : "var(--fb-primary-soft)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-          <FoodIcon name={food.name} isAi={isAi} />
+        <div style={{ position: "relative", width: 40, height: 40, flexShrink: 0 }}>
+          <svg width="40" height="40" style={{ transform: "rotate(-90deg)" }}>
+            <circle cx="20" cy="20" r="16" fill="none" stroke="var(--fb-card-soft)" strokeWidth="4" />
+            <circle cx="20" cy="20" r="16" fill="none" stroke={isAi ? "var(--fb-secondary)" : M_PROTEIN} strokeWidth="4" strokeDasharray={`${protStroke} ${ringLen}`} strokeLinecap="round" />
+          </svg>
+          <div className="fb-num" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 800, color: "var(--fb-text)" }}>
+            {Math.round(food.cal)}
+          </div>
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 600, fontSize: 14, color: "var(--fb-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginBottom: 2 }}>{food.name}</div>
-          <div className="fb-num" style={{ fontSize: 11, color: "var(--fb-muted)" }}>{food.cal} kcal · P:{food.protein}g · C:{food.carbs}g · F:{food.fat}g <span style={{ color: "var(--fb-muted-2)" }}>/ 100g</span></div>
+          <div style={{ fontWeight: 600, fontSize: 14, color: "var(--fb-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginBottom: 3 }}>{food.name}</div>
+          <div className="fb-num" style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 10.5, fontWeight: 700 }}>
+            <span style={{ color: M_PROTEIN }}>P {food.protein}g</span>
+            <span style={{ color: M_CARBS }}>C {food.carbs}g</span>
+            <span style={{ color: M_FAT }}>F {food.fat}g</span>
+            <span style={{ color: "var(--fb-muted-2)", fontWeight: 500 }}>/ 100g</span>
+          </div>
         </div>
         <div style={{ width: 30, height: 30, background: "var(--fb-primary-soft)", borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--fb-primary)", flexShrink: 0 }}><Plus size={16} strokeWidth={2.6} /></div>
       </div>
@@ -451,15 +515,16 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <Camera size={16} color={G} />
               <div style={{ fontWeight: 700, fontSize: 15, color: "var(--fb-text)" }}>
-                {snapMode === "label" ? "Nutrition Label Scanner" : "Snap-a-Thali"}
+                {snapMode === "label" ? "Nutrition Label Scanner" : snapMode === "barcode" ? "Barcode Scanner" : "Snap-a-Thali"}
               </div>
             </div>
             <button onClick={() => setSnapOpen(false)} style={{ background: "var(--fb-card-soft)", border: "1px solid var(--fb-border)", color: "var(--fb-text-2)", cursor: "pointer", fontSize: 12, padding: "5px 10px", borderRadius: 999, fontWeight: 600 }}>Close</button>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "var(--fb-card-soft)", padding: 4, borderRadius: 12, marginBottom: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, background: "var(--fb-card-soft)", padding: 4, borderRadius: 12, marginBottom: 10 }}>
             {([
-              ["meal", "🍽️ Meal Photo"],
-              ["label", "🏷️ Nutrition Label"],
+              ["meal", "🍽️ Meal"],
+              ["label", "🏷️ Label"],
+              ["barcode", "📶 Barcode"],
             ] as const).map(([mId, mLabel]) => (
               <button
                 key={mId}
@@ -468,8 +533,8 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
                 style={{
                   border: "none",
                   borderRadius: 9,
-                  padding: "7px 8px",
-                  fontSize: 12,
+                  padding: "7px 6px",
+                  fontSize: 11.5,
                   fontWeight: 700,
                   cursor: "pointer",
                   background: snapMode === mId ? G : "transparent",
@@ -481,15 +546,37 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
             ))}
           </div>
           <div style={{ fontSize: 12, color: MUTED2, marginBottom: 10 }}>
-            {snapMode === "label"
-              ? "Snap the Nutrition Facts table on any packet, protein tub, or bottle — macros auto-scale to your serving."
-              : "Upload or snap a single photo of your plate — camera closes immediately and photos are never stored."}
+            {snapMode === "barcode"
+              ? "Snap any packaged barcode or enter its 8–13 digit number to look up macros."
+              : snapMode === "label"
+                ? "Snap the Nutrition Facts table on any packet, protein tub, or bottle — macros auto-scale to your serving."
+                : "Upload or snap a single photo of your plate — camera closes immediately and photos are never stored."}
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
             {MEALS.map((m) => (
               <button key={m} onClick={() => setSnapMeal(m)} style={{ background: snapMeal === m ? G : "var(--fb-card-soft)", color: snapMeal === m ? "#fff" : "var(--fb-text-2)", border: snapMeal === m ? "none" : "1px solid var(--fb-border)", borderRadius: 999, padding: "6px 11px", fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>{m}</button>
             ))}
           </div>
+          {snapMode === "barcode" && (
+            <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={barcodeInput}
+                onChange={(e) => setBarcodeInput(e.target.value.replace(/\D/g, "").slice(0, 14))}
+                placeholder="Or enter barcode digits (e.g. 8901058851212)"
+                style={{ ...T.input, flex: 1, padding: "10px 12px", fontSize: 13 }}
+              />
+              <button
+                type="button"
+                disabled={snapLoading || barcodeInput.length < 8}
+                onClick={() => lookupBarcode(barcodeInput)}
+                style={{ ...T.btn, width: "auto", padding: "0 14px", fontSize: 12.5, opacity: (snapLoading || barcodeInput.length < 8) ? 0.55 : 1 }}
+              >
+                Lookup
+              </button>
+            </div>
+          )}
           {snapMode === "meal" && (
             <input
               value={snapNote}
@@ -508,6 +595,13 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
               <input type="file" accept="image/*" disabled={snapLoading} onChange={(ev) => { const f = ev.target.files?.[0]; if (f) analyzeMealPhoto(f); ev.target.value = ""; }} style={{ display: "none" }} />
             </label>
           </div>
+          {snapLoading && (
+            <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
+              <div className="fb-skeleton" style={{ height: 16, width: "65%" }} />
+              <div className="fb-skeleton" style={{ height: 52, width: "100%" }} />
+              <div className="fb-skeleton" style={{ height: 52, width: "100%" }} />
+            </div>
+          )}
           {snapError && <div style={{ color: RED, fontSize: 12.5, marginTop: 10 }}>{snapError}</div>}
           {!snapLoading && labelResult && (() => {
             const gVal = Math.max(1, Number(labelGrams) || labelResult.servingGrams || 100);

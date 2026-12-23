@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { TrendingUp, Footprints, ChevronRight, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { TrendingUp, Footprints, ChevronRight, Sparkles, Trophy, UserPlus, Copy, Check, Flame } from "lucide-react";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { calcNutritionTargets } from "@shared/nutrition";
-import { T, G, CARD, C2, MUTED, MUTED2, BLUE, ORANGE, today, localIso, r1 } from "../constants";
+import { T, G, C2, MUTED, MUTED2, BLUE, ORANGE, today, localIso, r1, initials } from "../constants";
 import { apiJson } from "../lib/api";
 import { queryClient } from "../lib/queryClient";
 
@@ -26,6 +27,33 @@ export function Progress({ profile, log, weightEntries, stepEntries, reloadWeigh
   const [adjustDone, setAdjustDone] = useState<string | null>(null);
   const [aiInsight, setAiInsight] = useState<string | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
+  const [friendCode, setFriendCode] = useState("");
+  const [friendMsg, setFriendMsg] = useState<string | null>(null);
+  const [friendErr, setFriendErr] = useState<string | null>(null);
+  const [friendBusy, setFriendBusy] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  const todayStr = today();
+  const { data: leaderboard } = useQuery<{ myCode: string; entries: any[] }>({
+    queryKey: ["/api/friends/leaderboard", todayStr],
+    queryFn: async () => apiJson("GET", `/api/friends/leaderboard?date=${todayStr}`),
+  });
+
+  const addFriend = async () => {
+    if (!friendCode.trim()) return;
+    setFriendBusy(true); setFriendErr(null); setFriendMsg(null);
+    try {
+      const res = await apiJson<{ ok: boolean; friendName?: string }>("POST", "/api/friends/add", { code: friendCode.trim() });
+      setFriendCode("");
+      setFriendMsg(`Added ${res.friendName || "friend"} to your leaderboard!`);
+      await queryClient.invalidateQueries({ queryKey: ["/api/friends/leaderboard", todayStr] });
+    } catch (e: any) {
+      const raw = String(e?.message || "Could not add friend").replace(/^\d+:\s*/, "");
+      try { setFriendErr(JSON.parse(raw).message || raw); } catch { setFriendErr(raw); }
+    } finally {
+      setFriendBusy(false);
+    }
+  };
 
   const sorted = useMemo(() => [...(weightEntries || [])].sort((a: any, b: any) => a.date.localeCompare(b.date)), [weightEntries]);
   const chartData = sorted.map((w: any) => ({ date: fmtDateShort(w.date), kg: w.weightKg, full: w.date }));
@@ -334,6 +362,94 @@ export function Progress({ profile, log, weightEntries, stepEntries, reloadWeigh
             <div style={{ fontSize: 24, fontWeight: 800, color: BLUE }}>{stats.thisStepsAvg.toLocaleString()}</div>
             <div style={{ fontSize: 11, color: MUTED2, marginTop: 4 }}>Last: <span style={{ color: "var(--fb-text)", fontWeight: 600 }}>{stats.lastStepsAvg.toLocaleString()}</span></div>
           </div>
+        </div>
+      </div>
+
+      {/* Friends Leaderboard & Daily Challenge */}
+      <div style={{ ...T.card, padding: 18 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: ORANGE, fontWeight: 800, letterSpacing: "0.06em" }}>
+            <Trophy size={13} /> FRIENDS LEADERBOARD & CHALLENGE
+          </div>
+          {leaderboard?.myCode && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(leaderboard.myCode);
+                  setCopiedCode(true);
+                  setTimeout(() => setCopiedCode(false), 1600);
+                } catch {}
+              }}
+              style={{ display: "inline-flex", alignItems: "center", gap: 4, background: C2, border: "1px solid var(--fb-border)", borderRadius: 8, padding: "4px 8px", fontSize: 11, fontWeight: 700, color: "var(--fb-text)", cursor: "pointer" }}
+            >
+              {copiedCode ? <><Check size={11} color={G} /> Copied</> : <><Copy size={11} /> {leaderboard.myCode}</>}
+            </button>
+          )}
+        </div>
+        <div style={{ fontSize: 12, color: MUTED2, marginBottom: 10 }}>
+          Share your code with gym friends to compare daily steps, calories burned, protein & streaks.
+        </div>
+
+        <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+          <input
+            type="text"
+            placeholder="Enter friend code (e.g. FB-1BEA98)"
+            value={friendCode}
+            onChange={(e) => setFriendCode(e.target.value.toUpperCase())}
+            style={{ ...T.input, flex: 1, padding: "9px 11px", fontSize: 12.5 }}
+          />
+          <button
+            type="button"
+            disabled={friendBusy || !friendCode.trim()}
+            onClick={addFriend}
+            style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "0 13px", fontSize: 12, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, opacity: (friendBusy || !friendCode.trim()) ? 0.55 : 1 }}
+          >
+            <UserPlus size={13} /> Add
+          </button>
+        </div>
+        {friendErr && <div style={{ color: "var(--fb-danger)", fontSize: 11.5, marginBottom: 8 }}>{friendErr}</div>}
+        {friendMsg && <div style={{ color: G, fontSize: 11.5, fontWeight: 700, marginBottom: 8 }}>{friendMsg}</div>}
+
+        <div style={{ display: "grid", gap: 8 }}>
+          {(leaderboard?.entries || []).map((f: any, idx: number) => (
+            <div
+              key={f.userId}
+              style={{
+                background: f.isMe ? "var(--fb-primary-soft)" : C2,
+                border: f.isMe ? "1px solid var(--fb-primary)" : "1px solid transparent",
+                borderRadius: 12,
+                padding: "10px 12px",
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+              }}
+            >
+              <div className="fb-num" style={{ width: 20, fontSize: 13, fontWeight: 800, color: idx === 0 ? ORANGE : MUTED2, textAlign: "center" }}>
+                #{idx + 1}
+              </div>
+              <div style={{ width: 34, height: 34, borderRadius: 10, background: G, color: "#fff", fontWeight: 800, fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
+                {f.avatarUrl ? <img src={f.avatarUrl} alt={f.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : initials(f.name).toUpperCase()}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: "var(--fb-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {f.name}{f.isMe ? " (You)" : ""}
+                  </span>
+                  <span style={{ fontSize: 10.5, fontWeight: 700, color: ORANGE, display: "inline-flex", alignItems: "center", gap: 2 }}>
+                    <Flame size={10} /> {f.streak}d
+                  </span>
+                </div>
+                <div className="fb-num" style={{ fontSize: 11, color: MUTED2 }}>
+                  {f.eatenCal} kcal · {f.protein}g protein · ~{f.burnedCal} burned
+                </div>
+              </div>
+              <div style={{ textAlign: "right", flexShrink: 0 }}>
+                <div className="fb-num" style={{ fontSize: 13.5, fontWeight: 800, color: G }}>{Number(f.steps).toLocaleString()}</div>
+                <div style={{ fontSize: 9.5, color: MUTED2, fontWeight: 700 }}>STEPS</div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
