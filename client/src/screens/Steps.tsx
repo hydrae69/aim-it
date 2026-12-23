@@ -301,7 +301,7 @@ export function Steps({ setScreen, todaySteps, stepGoal, refreshSteps }: any) {
             </div>
             <div>
               <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 1 }}>Sync Apple Health, Google Fit & Watches</div>
-              <div style={{ fontSize: 11.5, color: MUTED2 }}>iOS Shortcuts · Health Connect · CSV / XML Import</div>
+              <div style={{ fontSize: 11.5, color: MUTED2 }}>Apple Health · Google Fit · Smartwatches</div>
             </div>
           </div>
           {showConnect ? <ChevronUp size={18} color={MUTED2} /> : <ChevronDown size={18} color={MUTED2} />}

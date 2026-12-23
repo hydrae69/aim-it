@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Crown, ShieldCheck } from "lucide-react";
 import { T, APP, G, FEATURES } from "../constants";
 import { apiJson } from "../lib/api";
+import { queryClient } from "../lib/queryClient";
 
 declare global {
   interface Window { Razorpay?: any; }
@@ -308,7 +309,27 @@ export function SubScreen({ name, onSubscribed }: { name: string; onSubscribed: 
         >
           <ShieldCheck size={13} /> Cancel anytime · No hidden charges
         </div>
-        <p style={{ textAlign: "center", color: "var(--fb-muted-2)", fontSize: 11, margin: 0 }}>Made in India 🇮🇳</p>
+        <p style={{ textAlign: "center", color: "var(--fb-muted-2)", fontSize: 11, margin: "0 0 10px" }}>Made in India 🇮🇳</p>
+        <button
+          type="button"
+          onClick={async () => {
+            await apiJson("POST", "/api/auth/logout");
+            await queryClient.invalidateQueries();
+          }}
+          style={{
+            display: "block",
+            margin: "0 auto",
+            background: "none",
+            border: "none",
+            color: "var(--fb-muted)",
+            fontSize: 12,
+            fontWeight: 600,
+            textDecoration: "underline",
+            cursor: "pointer",
+          }}
+        >
+          Not {name}? Switch account / Start fresh
+        </button>
       </div>
     </div>
   );
