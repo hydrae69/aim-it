@@ -5,6 +5,7 @@ const config: CapacitorConfig = {
   appName: "FitBharat",
   webDir: "dist/public",
   server: {
+    url: "https://aim-it-bay.vercel.app",
     androidScheme: "https",
     iosScheme: "capacitor",
   },
