@@ -306,7 +306,7 @@ export const T = {
   } as React.CSSProperties,
   btn: {
     background: "var(--fb-primary)",
-    color: "#FFFFFF",
+    color: "var(--fb-on-primary)",
     border: "none",
     borderRadius: 999,
     padding: "14px 24px",

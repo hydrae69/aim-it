@@ -5,9 +5,10 @@ import { apiJson } from "./lib/api";
 import { isNativeApp, syncNativeStepsToday } from "./lib/nativeHealth";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Home, Dumbbell, UtensilsCrossed, TrendingUp, Sparkles } from "lucide-react";
+import { Home, Dumbbell, UtensilsCrossed, TrendingUp, Sparkles, Flame, User } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 
-import { today } from "./constants";
+import { today, initials } from "./constants";
 import { Onboard } from "./screens/Onboarding";
 import { SubScreen } from "./screens/Subscription";
 import { Dashboard } from "./screens/Dashboard";
@@ -24,11 +25,11 @@ import { Steps } from "./screens/Steps";
 
 type ThemeMode = "light" | "dark";
 type ThemeCtx = { theme: ThemeMode; toggle: () => void; setTheme: (t: ThemeMode) => void };
-const ThemeContext = createContext<ThemeCtx>({ theme: "light", toggle: () => {}, setTheme: () => {} });
+const ThemeContext = createContext<ThemeCtx>({ theme: "dark", toggle: () => {}, setTheme: () => {} });
 export const useTheme = () => useContext(ThemeContext);
 
 function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>("light");
+  const [theme, setThemeState] = useState<ThemeMode>("dark");
 
   useEffect(() => {
     const el = document.documentElement;
@@ -59,32 +60,165 @@ type ScreenName =
   | "progress"
   | "steps";
 
-function BottomNav({ active, setScreen }: { active: ScreenName; setScreen: (s: ScreenName) => void }) {
-  const tabs: { id: ScreenName; label: string; Icon: typeof Home }[] = [
-    { id: "home", label: "Home", Icon: Home },
-    { id: "workouts", label: "Train", Icon: Dumbbell },
-    { id: "diet", label: "Diet", Icon: UtensilsCrossed },
-    { id: "progress", label: "Progress", Icon: TrendingUp },
-    { id: "coach", label: "Coach", Icon: Sparkles },
-  ];
+const NAV_TABS: { id: ScreenName; label: string; Icon: typeof Home }[] = [
+  { id: "home", label: "Home", Icon: Home },
+  { id: "workouts", label: "Train", Icon: Dumbbell },
+  { id: "diet", label: "Diet", Icon: UtensilsCrossed },
+  { id: "progress", label: "Progress", Icon: TrendingUp },
+  { id: "coach", label: "Coach", Icon: Sparkles },
+];
+
+function DesktopSidebar({
+  active,
+  setScreen,
+  profile,
+}: {
+  active: ScreenName;
+  setScreen: (s: ScreenName) => void;
+  profile: any;
+}) {
   return (
-    <div
-      style={{
-        position: "fixed",
-        bottom: 0,
-        left: "50%",
-        transform: "translateX(-50%)",
-        width: "100%",
-        maxWidth: 480,
-        background: "var(--fb-card)",
-        borderTop: "1px solid var(--fb-border)",
-        display: "flex",
-        justifyContent: "space-around",
-        padding: "4px 6px calc(env(safe-area-inset-bottom, 0px) + 8px)",
-        zIndex: 50,
-      }}
-    >
-      {tabs.map((t) => {
+    <aside className="fb-sidebar">
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 8px 22px" }}>
+        <div
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 10,
+            background: "var(--fb-primary)",
+            color: "var(--fb-on-primary)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: 900,
+            fontSize: 15,
+            letterSpacing: "-0.5px",
+          }}
+        >
+          FB
+        </div>
+        <div>
+          <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.3px", color: "var(--fb-text)" }}>FitBharat</div>
+          <div style={{ fontSize: 10.5, color: "var(--fb-muted)", fontWeight: 600 }}>AI Performance</div>
+        </div>
+      </div>
+
+      <nav style={{ display: "grid", gap: 4, flex: 1, alignContent: "start" }}>
+        {NAV_TABS.map((t) => {
+          const isActive = active === t.id;
+          return (
+            <button
+              key={t.id}
+              data-testid={`sidebar-${t.id}`}
+              onClick={() => setScreen(t.id)}
+              style={{
+                position: "relative",
+                display: "flex",
+                alignItems: "center",
+                gap: 11,
+                padding: "10px 12px",
+                borderRadius: 12,
+                border: "none",
+                background: "transparent",
+                color: isActive ? "var(--fb-on-primary)" : "var(--fb-text-2)",
+                fontSize: 13.5,
+                fontWeight: isActive ? 800 : 600,
+                cursor: "pointer",
+                textAlign: "left",
+              }}
+            >
+              {isActive && (
+                <motion.div
+                  layoutId="sidebar-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    borderRadius: 12,
+                    background: "var(--fb-primary)",
+                    zIndex: 0,
+                  }}
+                />
+              )}
+              <t.Icon size={18} strokeWidth={isActive ? 2.4 : 1.9} style={{ position: "relative", zIndex: 1 }} />
+              <span style={{ position: "relative", zIndex: 1 }}>{t.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <div style={{ borderTop: "1px solid var(--fb-border)", paddingTop: 14, display: "grid", gap: 8 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "8px 10px",
+            borderRadius: 12,
+            background: "var(--fb-card-soft)",
+            fontSize: 12,
+            fontWeight: 700,
+            color: "var(--fb-text-2)",
+          }}
+        >
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <Flame size={14} color="var(--fb-primary)" /> Streak
+          </span>
+          <span className="fb-num" style={{ color: "var(--fb-primary)", fontWeight: 800 }}>{profile?.streak || 0}d</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setScreen("profile")}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            padding: "8px 10px",
+            borderRadius: 12,
+            border: "1px solid var(--fb-border)",
+            background: "var(--fb-bg-soft)",
+            cursor: "pointer",
+            textAlign: "left",
+          }}
+        >
+          <div
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 9,
+              background: "var(--fb-primary)",
+              color: "var(--fb-on-primary)",
+              fontWeight: 800,
+              fontSize: 12,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              overflow: "hidden",
+              flexShrink: 0,
+            }}
+          >
+            {profile?.avatarUrl ? (
+              <img src={profile.avatarUrl} alt={profile.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            ) : (
+              initials(profile?.name || "FB").toUpperCase() || <User size={14} />
+            )}
+          </div>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--fb-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {profile?.name || "Profile"}
+            </div>
+            <div style={{ fontSize: 11, color: "var(--fb-muted)" }}>Profile & Settings</div>
+          </div>
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+function BottomNav({ active, setScreen }: { active: ScreenName; setScreen: (s: ScreenName) => void }) {
+  return (
+    <div className="fb-bottom-nav">
+      {NAV_TABS.map((t) => {
         const isActive = active === t.id;
         return (
           <button
@@ -92,30 +226,35 @@ function BottomNav({ active, setScreen }: { active: ScreenName; setScreen: (s: S
             data-testid={`tab-${t.id}`}
             onClick={() => setScreen(t.id)}
             style={{
+              position: "relative",
               flex: 1,
               background: "transparent",
               border: "none",
-              padding: "4px 0 2px",
+              padding: "6px 0 2px",
               cursor: "pointer",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              gap: 4,
+              gap: 3,
               color: isActive ? "var(--fb-primary)" : "var(--fb-muted)",
-              transition: "color 0.15s",
             }}
           >
-            <div
-              style={{
-                width: 22,
-                height: 3,
-                borderRadius: 99,
-                background: isActive ? "var(--fb-primary)" : "transparent",
-                marginBottom: 2,
-              }}
-            />
-            <t.Icon size={20} strokeWidth={isActive ? 2.4 : 1.9} />
-            <span style={{ fontSize: 11, fontWeight: isActive ? 700 : 600, letterSpacing: 0.1 }}>{t.label}</span>
+            {isActive && (
+              <motion.div
+                layoutId="bottom-pill"
+                transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  width: 24,
+                  height: 3,
+                  borderRadius: 99,
+                  background: "var(--fb-primary)",
+                }}
+              />
+            )}
+            <t.Icon size={19} strokeWidth={isActive ? 2.4 : 1.9} />
+            <span style={{ fontSize: 10.5, fontWeight: isActive ? 700 : 600, letterSpacing: 0.1 }}>{t.label}</span>
           </button>
         );
       })}
@@ -351,27 +490,23 @@ function AppInner() {
   const navActive: ScreenName = (["home", "workouts", "diet", "progress", "coach"].includes(screen) ? screen : "home") as ScreenName;
 
   return (
-    <div
-      style={{
-        background: "var(--fb-bg)",
-        color: "var(--fb-text)",
-        minHeight: "100vh",
-        fontFamily: "'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif",
-        WebkitFontSmoothing: "antialiased",
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 480,
-          margin: "0 auto",
-          minHeight: "100vh",
-          paddingBottom: showNav ? 88 : 0,
-          position: "relative",
-          background: "var(--fb-bg)",
-        }}
-      >
-        {content}
-        {showNav && <BottomNav active={navActive} setScreen={setScreen} />}
+    <div className="fb-shell">
+      {showNav && <DesktopSidebar active={navActive} setScreen={setScreen} profile={profile} />}
+      <div className="fb-main-wrap">
+        <div className="fb-main-inner" style={{ paddingBottom: showNav ? 92 : 0 }}>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={screen}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {content}
+            </motion.div>
+          </AnimatePresence>
+          {showNav && <BottomNav active={navActive} setScreen={setScreen} />}
+        </div>
       </div>
     </div>
   );
