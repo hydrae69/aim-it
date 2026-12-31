@@ -213,7 +213,7 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
                 borderRadius: 20,
                 border: "2px solid var(--fb-primary)",
                 background: G,
-                color: "#fff",
+                color: "var(--fb-on-primary)",
                 fontWeight: 800,
                 fontSize: 22,
                 display: "flex",
@@ -407,7 +407,7 @@ export function Profile({ profile, setProfile, log, subscription, setScreen }: a
                     type="button"
                     data-testid="button-save-profile"
                     onClick={save}
-                    style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                    style={{ background: G, color: "var(--fb-on-primary)", border: "none", borderRadius: 10, padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
                   >
                     Save
                   </button>

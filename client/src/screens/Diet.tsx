@@ -489,7 +489,7 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
                       onClick={() => quickRepeat(rf)}
                       style={{
                         background: flashed ? G : "var(--fb-primary-soft)",
-                        color: flashed ? "#fff" : G,
+                        color: flashed ? "var(--fb-on-primary)" : G,
                         border: "none",
                         borderRadius: 9,
                         padding: "6px 11px",
@@ -538,7 +538,7 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
                   fontWeight: 700,
                   cursor: "pointer",
                   background: snapMode === mId ? G : "transparent",
-                  color: snapMode === mId ? "#fff" : MUTED2,
+                  color: snapMode === mId ? "var(--fb-on-primary)" : MUTED2,
                 }}
               >
                 {mLabel}
@@ -554,7 +554,7 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
             {MEALS.map((m) => (
-              <button key={m} onClick={() => setSnapMeal(m)} style={{ background: snapMeal === m ? G : "var(--fb-card-soft)", color: snapMeal === m ? "#fff" : "var(--fb-text-2)", border: snapMeal === m ? "none" : "1px solid var(--fb-border)", borderRadius: 999, padding: "6px 11px", fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>{m}</button>
+              <button key={m} onClick={() => setSnapMeal(m)} style={{ background: snapMeal === m ? G : "var(--fb-card-soft)", color: snapMeal === m ? "var(--fb-on-primary)" : "var(--fb-text-2)", border: snapMeal === m ? "none" : "1px solid var(--fb-border)", borderRadius: 999, padding: "6px 11px", fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>{m}</button>
             ))}
           </div>
           {snapMode === "barcode" && (
@@ -707,7 +707,7 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
                       <button
                         onClick={() => logSnapItem(it, idx)}
                         disabled={isLogged}
-                        style={{ background: isLogged ? "var(--fb-primary-soft)" : G, color: isLogged ? G : "#fff", border: "none", borderRadius: 8, padding: "6px 10px", fontSize: 11.5, fontWeight: 700, cursor: isLogged ? "default" : "pointer", flexShrink: 0 }}
+                        style={{ background: isLogged ? "var(--fb-primary-soft)" : G, color: isLogged ? G : "var(--fb-on-primary)", border: "none", borderRadius: 8, padding: "6px 10px", fontSize: 11.5, fontWeight: 700, cursor: isLogged ? "default" : "pointer", flexShrink: 0 }}
                       >
                         {isLogged ? "Logged ✓" : "+ Log"}
                       </button>
@@ -778,7 +778,7 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
               <button
                 key={val}
                 onClick={() => { setDietPref(val); generateDietPlan(val, budgetMode); }}
-                style={{ flex: 1, background: dietPref === val ? G : "var(--fb-card-soft)", color: dietPref === val ? "#fff" : "var(--fb-text-2)", border: dietPref === val ? "none" : "1px solid var(--fb-border)", borderRadius: 999, padding: "7px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                style={{ flex: 1, background: dietPref === val ? G : "var(--fb-card-soft)", color: dietPref === val ? "var(--fb-on-primary)" : "var(--fb-text-2)", border: dietPref === val ? "none" : "1px solid var(--fb-border)", borderRadius: 999, padding: "7px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
               >
                 {label}
               </button>
@@ -829,7 +829,7 @@ export function Diet({ profile, dietEntries, addEntry, removeEntry }: any) {
                 <button onClick={() => generateDietPlan()} style={{ flex: 1, background: C2, color: "var(--fb-text)", border: "1px solid var(--fb-border)", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>Regenerate</button>
                 <button
                   onClick={() => suggestedPlan.meals.forEach((m, i) => logSuggestedMeal(m, i))}
-                  style={{ flex: 1, background: G, color: "#fff", border: "none", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
+                  style={{ flex: 1, background: G, color: "var(--fb-on-primary)", border: "none", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
                 >
                   Log All
                 </button>

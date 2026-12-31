@@ -111,7 +111,7 @@ export function PlanDetail({ plan, setScreen, onStart }: any) {
                 type="button"
                 disabled={analyzing}
                 onClick={runCustomAnalysis}
-                style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "8px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, opacity: analyzing ? 0.6 : 1 }}
+                style={{ background: G, color: "var(--fb-on-primary)", border: "none", borderRadius: 10, padding: "8px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, opacity: analyzing ? 0.6 : 1 }}
               >
                 {analyzing ? <><Loader2 size={13} className="spin" /> Analyzing…</> : <><Sparkles size={13} /> Analyze</>}
               </button>

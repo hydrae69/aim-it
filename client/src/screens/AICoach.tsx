@@ -89,7 +89,7 @@ export function AICoach({ profile, dietEntries }: any) {
                 AI
               </div>
             </div>
-            <div style={{ fontSize: 12, color: "var(--fb-muted)", fontWeight: 500, marginTop: 2 }}>Powered by Gemini · Always free</div>
+            <div style={{ fontSize: 12, color: "var(--fb-muted)", fontWeight: 500, marginTop: 2 }}>Personal AI · Real-time macros & training</div>
           </div>
           <div style={{ display: "inline-flex", background: "var(--fb-card-soft)", border: "1px solid var(--fb-border)", borderRadius: 999, padding: 3 }}>
             {([["english", "EN"], ["hinglish", "Hinglish"]] as const).map(([val, label]) => (
@@ -99,7 +99,7 @@ export function AICoach({ profile, dietEntries }: any) {
                 onClick={() => setLang(val)}
                 style={{
                   background: lang === val ? "var(--fb-primary)" : "transparent",
-                  color: lang === val ? "#fff" : "var(--fb-text-2)",
+                  color: lang === val ? "var(--fb-on-primary)" : "var(--fb-text-2)",
                   border: "none",
                   borderRadius: 999,
                   padding: "5px 10px",
@@ -122,7 +122,7 @@ export function AICoach({ profile, dietEntries }: any) {
               style={{
                 maxWidth: "84%",
                 background: m.role === "user" ? "var(--fb-primary)" : "var(--fb-card)",
-                color: m.role === "user" ? "#fff" : "var(--fb-text)",
+                color: m.role === "user" ? "var(--fb-on-primary)" : "var(--fb-text)",
                 borderRadius: m.role === "user" ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
                 padding: "12px 16px",
                 fontSize: 14,
@@ -130,7 +130,7 @@ export function AICoach({ profile, dietEntries }: any) {
                 border: m.role === "assistant" ? "1px solid var(--fb-border)" : "none",
                 boxShadow: m.role === "user" ? "var(--fb-shadow-primary)" : "var(--fb-shadow-sm)",
                 whiteSpace: "pre-wrap",
-                fontWeight: m.role === "user" ? 500 : 400,
+                fontWeight: m.role === "user" ? 600 : 400,
               }}
             >
               {m.content}
@@ -221,7 +221,7 @@ export function AICoach({ profile, dietEntries }: any) {
           disabled={loading || !input.trim()}
           style={{
             background: "var(--fb-primary)",
-            color: "#fff",
+            color: "var(--fb-on-primary)",
             border: "none",
             borderRadius: 999,
             width: 46,

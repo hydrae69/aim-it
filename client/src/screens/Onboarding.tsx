@@ -49,7 +49,7 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
         />
         <h1 style={{ fontSize: 28, fontWeight: 800, margin: "0 0 6px", letterSpacing: "-0.5px", color: "var(--fb-text)" }}>{APP}</h1>
         <p style={{ color: "var(--fb-primary)", fontSize: 13, fontWeight: 700, margin: "0 0 12px" }}>India's most affordable fitness coach</p>
-        <p style={{ color: "var(--fb-muted)", fontSize: 14, margin: 0, lineHeight: 1.6 }}>
+        <p style={{ color: "var(--fb-muted)", fontSize: 14, margin: 0, lineHeight: 1.6, textWrap: "balance" }}>
           Weight loss, muscle gain, or staying fit — all in one app. Just ₹10 a day.
         </p>
       </div>
@@ -271,7 +271,7 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
                   width: 44,
                   height: 44,
                   background: sel ? "var(--fb-primary)" : "var(--fb-card-soft)",
-                  color: sel ? "#fff" : "var(--fb-primary)",
+                  color: sel ? "var(--fb-on-primary)" : "var(--fb-primary)",
                   borderRadius: 12,
                   display: "flex",
                   alignItems: "center",
@@ -296,7 +296,7 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
                     alignItems: "center",
                     justifyContent: "center",
                     flexShrink: 0,
-                    color: "#fff",
+                    color: "var(--fb-on-primary)",
                   }}
                 >
                   <Check size={13} strokeWidth={3} />
@@ -365,20 +365,22 @@ export function Onboard({ onDone }: { onDone: (form: any) => void }) {
         justifyContent: "center",
       }}
     >
-      <div style={{ display: "flex", gap: 6, marginBottom: 36 }}>
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            style={{
-              height: 4,
-              flex: 1,
-              background: i <= step ? "var(--fb-primary)" : "var(--fb-border)",
-              borderRadius: 999,
-              transition: "background 0.3s",
-            }}
-          />
-        ))}
-      </div>
+      {!loginMode && (
+        <div style={{ display: "flex", gap: 6, marginBottom: 36 }}>
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              style={{
+                height: 4,
+                flex: 1,
+                background: i <= step ? "var(--fb-primary)" : "var(--fb-border)",
+                borderRadius: 999,
+                transition: "background 0.3s",
+              }}
+            />
+          ))}
+        </div>
+      )}
       {steps[step]}
     </div>
   );

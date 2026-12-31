@@ -95,7 +95,7 @@ export function Steps({ setScreen, todaySteps, stepGoal, refreshSteps }: any) {
         <div style={{ fontSize: 11, color: MUTED2, fontWeight: 700, letterSpacing: "0.06em", marginBottom: 10 }}>QUICK WATCH / MANUAL SYNC</div>
         <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
           <input data-testid="input-manual-steps" style={{ ...T.input, flex: 1 }} placeholder="Total steps on watch (e.g. 8500)" type="number" value={manualVal} onChange={(e) => setManualVal(e.target.value)} />
-          <button data-testid="button-save-manual" onClick={() => submitManual()} style={{ background: G, color: "#fff", border: "none", borderRadius: 12, padding: "0 18px", fontWeight: 700, cursor: "pointer", opacity: savingManual ? 0.6 : 1 }} disabled={savingManual}>{savingManual ? "..." : "Save"}</button>
+          <button data-testid="button-save-manual" onClick={() => submitManual()} style={{ background: G, color: "var(--fb-on-primary)", border: "none", borderRadius: 12, padding: "0 18px", fontWeight: 700, cursor: "pointer", opacity: savingManual ? 0.6 : 1 }} disabled={savingManual}>{savingManual ? "..." : "Save"}</button>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {[1000, 2500, 5000].map((inc) => (

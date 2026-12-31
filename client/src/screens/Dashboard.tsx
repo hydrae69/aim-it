@@ -404,7 +404,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
                 height: 40,
                 borderRadius: 12,
                 background: "var(--fb-primary)",
-                color: "#fff",
+                color: "var(--fb-on-primary)",
                 fontWeight: 800,
                 fontSize: 15,
                 display: "flex",
@@ -484,7 +484,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
                     padding: "0 4px",
                     borderRadius: 99,
                     background: "var(--fb-danger)",
-                    color: "#fff",
+                    color: "var(--fb-on-primary)",
                     fontSize: 10,
                     fontWeight: 800,
                     display: "flex",
@@ -523,16 +523,16 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
                   borderRadius: 10,
                   border: isToday && !isSelected ? "1px solid var(--fb-primary)" : "1px solid transparent",
                   background: isSelected ? "var(--fb-primary)" : "transparent",
-                  color: isSelected ? "#fff" : "var(--fb-muted)",
+                  color: isSelected ? "var(--fb-on-primary)" : "var(--fb-muted)",
                   cursor: "pointer",
                   userSelect: "none",
                 }}
               >
                 <div style={{ fontSize: 10, fontWeight: 700, opacity: isSelected ? 0.9 : 0.75 }}>{dayName}</div>
-                <div className="fb-num" style={{ fontSize: 13, fontWeight: 800, marginTop: 2, color: isSelected ? "#fff" : "var(--fb-text)" }}>
+                <div className="fb-num" style={{ fontSize: 13, fontWeight: 800, marginTop: 2, color: isSelected ? "var(--fb-on-primary)" : "var(--fb-text)" }}>
                   {d.getDate()}
                 </div>
-                <div style={{ width: 4, height: 4, borderRadius: 99, margin: "3px auto 0", background: hasWorkout ? (isSelected ? "#fff" : "var(--fb-primary)") : "transparent" }} />
+                <div style={{ width: 4, height: 4, borderRadius: 99, margin: "3px auto 0", background: hasWorkout ? (isSelected ? "var(--fb-on-primary)" : "var(--fb-primary)") : "transparent" }} />
               </button>
             );
           })}
@@ -540,7 +540,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
         {selectedDate && selectedDate !== todayStr && (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 10, padding: "7px 10px", borderRadius: 10, background: "var(--fb-primary-soft)", fontSize: 12 }}>
             <span style={{ fontWeight: 700, color: "var(--fb-primary)" }}>Viewing {new Date(selectedDate + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</span>
-            <button type="button" onClick={() => setSelectedDate?.(todayStr)} style={{ background: "var(--fb-primary)", color: "#fff", border: "none", borderRadius: 8, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>Back to Today</button>
+            <button type="button" onClick={() => setSelectedDate?.(todayStr)} style={{ background: "var(--fb-primary)", color: "var(--fb-on-primary)", border: "none", borderRadius: 8, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>Back to Today</button>
           </div>
         )}
       </div>
@@ -555,6 +555,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
           ].map((q) => (
             <button
               key={q.label}
+              className="fb-card-interactive"
               onClick={() => setScreen(q.screen)}
               style={{
                 background: "var(--fb-card)",
@@ -575,6 +576,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
 
         {/* ---------- Proactive Coach Check-in ---------- */}
         <div
+          className="fb-card-interactive"
           style={{
             background: "var(--fb-card)",
             border: "1px solid var(--fb-border)",
@@ -644,7 +646,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
             <button
               onClick={claimStreakReward}
               disabled={claimingReward}
-              style={{ width: "100%", background: "var(--fb-primary)", color: "#fff", border: "none", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
+              style={{ width: "100%", background: "var(--fb-primary)", color: "var(--fb-on-primary)", border: "none", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
             >
               {claimingReward ? "Claiming..." : "Claim 1 Free Month of Pro"}
             </button>
@@ -691,7 +693,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
                 onClick={saveGoalTimeline}
                 style={{
                   background: "var(--fb-primary)",
-                  color: "#fff",
+                  color: "var(--fb-on-primary)",
                   border: "none",
                   borderRadius: 10,
                   padding: "8px 14px",
@@ -710,7 +712,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
 
         {/* ---------- Hero Nutrition Card ---------- */}
         <div
-          className="fb-fade-up"
+          className="fb-fade-up fb-card-interactive"
           style={{
             background: "var(--fb-card)",
             border: "1px solid var(--fb-border)",
@@ -773,7 +775,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
                     onClick={() => saveQuickCal(Math.round(Number(customCalDraft)))}
                     style={{
                       background: "var(--fb-primary)",
-                      color: "#fff",
+                      color: "var(--fb-on-primary)",
                       border: "none",
                       borderRadius: 8,
                       padding: "6px 10px",
@@ -817,7 +819,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
               onClick={() => setScreen("diet")}
               style={{
                 background: "var(--fb-primary)",
-                color: "#fff",
+                color: "var(--fb-on-primary)",
                 border: "none",
                 borderRadius: 10,
                 padding: "8px 12px",
@@ -920,6 +922,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <button
             data-testid="card-steps"
+            className="fb-card-interactive"
             onClick={() => setScreen("steps")}
             style={{
               background: "var(--fb-card)",
@@ -1028,7 +1031,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
                     height: 26,
                     borderRadius: 999,
                     background: "var(--fb-primary)",
-                    color: "#fff",
+                    color: "var(--fb-on-primary)",
                     border: "none",
                     display: "flex",
                     alignItems: "center",
@@ -1243,6 +1246,7 @@ export function Dashboard({ profile, log, water, setWater, setScreen, setViewPla
         {/* ---------- View progress link ---------- */}
         <button
           data-testid="button-view-progress"
+          className="fb-card-interactive"
           onClick={() => setScreen("progress")}
           style={{
             display: "flex",

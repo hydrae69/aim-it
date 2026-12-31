@@ -101,10 +101,11 @@ export function SubScreen({ name, onSubscribed }: { name: string; onSubscribed: 
       {/* Clean brand header */}
       <div
         style={{
-          background: "var(--fb-primary-dark)",
+          background: "linear-gradient(160deg, #161B16 0%, #090B0A 100%)",
           padding: "36px 24px 28px",
-          color: "#fff",
+          color: "var(--fb-text)",
           borderRadius: "0 0 24px 24px",
+          borderBottom: "1px solid var(--fb-border)",
         }}
       >
         <div style={{ position: "relative", textAlign: "center" }}>
@@ -112,17 +113,17 @@ export function SubScreen({ name, onSubscribed }: { name: string; onSubscribed: 
             style={{
               width: 64,
               height: 64,
-              background: "rgba(255,255,255,0.18)",
+              background: "var(--fb-primary-soft)",
               backdropFilter: "blur(10px)",
               borderRadius: 20,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               margin: "0 auto 16px",
-              border: "1px solid rgba(255,255,255,0.3)",
+              border: "1px solid var(--fb-primary)",
             }}
           >
-            <Crown size={30} color="#fff" strokeWidth={2.2} />
+            <Crown size={30} color="var(--fb-primary)" strokeWidth={2.2} />
           </div>
           <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.2em", opacity: 0.85, marginBottom: 6 }}>FITBHARAT</div>
           <h1 style={{ fontSize: 28, fontWeight: 800, margin: "0 0 8px", letterSpacing: "-0.5px" }}>Premium</h1>
@@ -132,13 +133,13 @@ export function SubScreen({ name, onSubscribed }: { name: string; onSubscribed: 
               style={{
                 display: "inline-block",
                 marginTop: 14,
-                background: "rgba(255,255,255,0.18)",
-                color: "#fff",
+                background: "var(--fb-card-soft)",
+                color: "var(--fb-text-2)",
                 borderRadius: 999,
                 padding: "5px 12px",
                 fontSize: 11,
                 fontWeight: 700,
-                border: "1px solid rgba(255,255,255,0.3)",
+                border: "1px solid var(--fb-border)",
               }}
             >
               Demo mode — payments disabled
@@ -192,7 +193,7 @@ export function SubScreen({ name, onSubscribed }: { name: string; onSubscribed: 
                       left: "50%",
                       transform: "translateX(-50%)",
                       background: "var(--fb-primary)",
-                      color: "#fff",
+                      color: "var(--fb-on-primary)",
                       fontSize: 9,
                       fontWeight: 800,
                       borderRadius: 999,
@@ -213,7 +214,7 @@ export function SubScreen({ name, onSubscribed }: { name: string; onSubscribed: 
                 <div style={{ fontSize: 12, color: "var(--fb-muted)", marginBottom: 12, marginTop: 2 }}>{p.sub}</div>
                 <div
                   style={{
-                    background: isSel ? "#fff" : "var(--fb-card-soft)",
+                    background: isSel ? "var(--fb-card)" : "var(--fb-card-soft)",
                     borderRadius: 10,
                     padding: "6px 8px",
                     fontSize: 11,

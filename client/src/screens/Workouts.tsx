@@ -157,7 +157,7 @@ export function Workouts({ setScreen, setViewPlan }: any) {
         <button
           data-testid="button-open-builder"
           onClick={() => setBuilderOpen(true)}
-          style={{ display: "inline-flex", alignItems: "center", gap: 6, background: G, color: "#fff", border: "none", borderRadius: 999, padding: "8px 14px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, background: G, color: "var(--fb-on-primary)", border: "none", borderRadius: 999, padding: "8px 14px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}
         >
           <Plus size={14} /> Create
         </button>
@@ -492,7 +492,7 @@ function Builder({ onClose, onSaved }: { onClose: () => void; onSaved: (row: Cus
                   data-testid="button-import-text"
                   onClick={importFromText}
                   disabled={importing || !importText.trim()}
-                  style={{ flex: 1, background: G, color: "#fff", border: "none", borderRadius: 10, padding: "10px 12px", fontWeight: 700, fontSize: 13, cursor: (importing || !importText.trim()) ? "not-allowed" : "pointer", opacity: (importing || !importText.trim()) ? 0.6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+                  style={{ flex: 1, background: G, color: "var(--fb-on-primary)", border: "none", borderRadius: 10, padding: "10px 12px", fontWeight: 700, fontSize: 13, cursor: (importing || !importText.trim()) ? "not-allowed" : "pointer", opacity: (importing || !importText.trim()) ? 0.6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
                 >
                   {importing ? <><Loader2 size={14} className="spin" /> Reading…</> : <><FileText size={14} /> Import text</>}
                 </button>
@@ -547,7 +547,7 @@ function Builder({ onClose, onSaved }: { onClose: () => void; onSaved: (row: Cus
                 data-testid="button-analyze"
                 onClick={runAnalyze}
                 disabled={analyzing}
-                style={{ width: "100%", background: analysis ? C2 : G, color: analysis ? TEXT : "#fff", border: "none", borderRadius: 12, padding: "12px 14px", fontWeight: 700, fontSize: 14, cursor: analyzing ? "wait" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+                style={{ width: "100%", background: analysis ? C2 : G, color: analysis ? TEXT : "var(--fb-on-primary)", border: "none", borderRadius: 12, padding: "12px 14px", fontWeight: 700, fontSize: 14, cursor: analyzing ? "wait" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
               >
                 {analyzing ? <><Loader2 size={16} className="spin" /> Analyzing…</> : <><Sparkles size={15} /> {analysis ? "Re-analyze with AI" : "Analyze with AI"}</>}
               </button>
@@ -629,7 +629,7 @@ function Builder({ onClose, onSaved }: { onClose: () => void; onSaved: (row: Cus
         <div style={{ position: "sticky", bottom: 0, background: BG, borderTop: `1px solid ${BORDER}`, padding: "12px 20px", display: "flex", gap: 10 }}>
           <button onClick={onClose} data-testid="button-cancel-builder" style={{ flex: 1, background: C2, color: TEXT, border: "none", borderRadius: 12, padding: "13px 16px", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Cancel</button>
           <button onClick={save} disabled={exercises.length === 0} data-testid="button-save-plan"
-            style={{ flex: 2, background: exercises.length === 0 ? C2 : G, color: exercises.length === 0 ? MUTED2 : "#fff", border: "none", borderRadius: 12, padding: "13px 16px", fontWeight: 700, fontSize: 14, cursor: exercises.length === 0 ? "not-allowed" : "pointer" }}>
+            style={{ flex: 2, background: exercises.length === 0 ? C2 : G, color: exercises.length === 0 ? MUTED2 : "var(--fb-on-primary)", border: "none", borderRadius: 12, padding: "13px 16px", fontWeight: 700, fontSize: 14, cursor: exercises.length === 0 ? "not-allowed" : "pointer" }}>
             Save workout
           </button>
         </div>
@@ -713,7 +713,7 @@ function AnalysisCard({
                   <button
                     onClick={() => onAddSuggested(item)}
                     disabled={alreadyAdded}
-                    style={{ background: alreadyAdded ? G_SOFT : G, color: alreadyAdded ? G : "#fff", border: "none", borderRadius: 8, padding: "6px 10px", fontSize: 11.5, fontWeight: 700, cursor: alreadyAdded ? "default" : "pointer", flexShrink: 0 }}
+                    style={{ background: alreadyAdded ? G_SOFT : G, color: alreadyAdded ? G : "var(--fb-on-primary)", border: "none", borderRadius: 8, padding: "6px 10px", fontSize: 11.5, fontWeight: 700, cursor: alreadyAdded ? "default" : "pointer", flexShrink: 0 }}
                   >
                     {alreadyAdded ? "Added ✓" : "+ Add"}
                   </button>

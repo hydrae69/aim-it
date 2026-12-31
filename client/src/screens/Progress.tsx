@@ -403,7 +403,7 @@ export function Progress({ profile, log, weightEntries, stepEntries, reloadWeigh
             type="button"
             disabled={friendBusy || !friendCode.trim()}
             onClick={addFriend}
-            style={{ background: G, color: "#fff", border: "none", borderRadius: 10, padding: "0 13px", fontSize: 12, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, opacity: (friendBusy || !friendCode.trim()) ? 0.55 : 1 }}
+            style={{ background: G, color: "var(--fb-on-primary)", border: "none", borderRadius: 10, padding: "0 13px", fontSize: 12, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, opacity: (friendBusy || !friendCode.trim()) ? 0.55 : 1 }}
           >
             <UserPlus size={13} /> Add
           </button>
@@ -428,7 +428,7 @@ export function Progress({ profile, log, weightEntries, stepEntries, reloadWeigh
               <div className="fb-num" style={{ width: 20, fontSize: 13, fontWeight: 800, color: idx === 0 ? ORANGE : MUTED2, textAlign: "center" }}>
                 #{idx + 1}
               </div>
-              <div style={{ width: 34, height: 34, borderRadius: 10, background: G, color: "#fff", fontWeight: 800, fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
+              <div style={{ width: 34, height: 34, borderRadius: 10, background: G, color: "var(--fb-on-primary)", fontWeight: 800, fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
                 {f.avatarUrl ? <img src={f.avatarUrl} alt={f.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : initials(f.name).toUpperCase()}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
