@@ -254,7 +254,7 @@ export function ExerciseAnimation({ name, height = 88 }: { name: string; height?
                 <button
                   type="button"
                   onClick={() => setPlaying((p) => !p)}
-                  style={{ padding: "8px 12px", borderRadius: 10, border: "1px solid var(--fb-border)", background: "var(--fb-primary)", color: "#fff", fontWeight: 700, fontSize: 12, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}
+                  style={{ padding: "8px 12px", borderRadius: 10, border: "1px solid var(--fb-border)", background: "var(--fb-primary)", color: "var(--fb-on-primary)", fontWeight: 700, fontSize: 12, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}
                 >
                   {playing ? <><Pause size={12} /> Pause</> : <><Play size={12} /> Play</>}
                 </button>

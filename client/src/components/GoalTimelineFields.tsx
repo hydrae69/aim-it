@@ -64,7 +64,7 @@ export function GoalTimelineFields({
                     fontWeight: 700,
                     cursor: "pointer",
                     background: unit === u ? "var(--fb-primary)" : "transparent",
-                    color: unit === u ? "#fff" : "var(--fb-muted)",
+                    color: unit === u ? "var(--fb-on-primary)" : "var(--fb-muted)",
                   }}
                 >
                   {u === "weeks" ? "Wks" : "Mos"}

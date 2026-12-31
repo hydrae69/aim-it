@@ -103,7 +103,7 @@ export function NotificationToast({
           }}
           style={{
             background: "var(--fb-primary)",
-            color: "#fff",
+            color: "var(--fb-on-primary)",
             border: "none",
             borderRadius: 8,
             padding: "6px 10px",
@@ -291,7 +291,7 @@ export function NotificationPanel({
                 onClick={requestPush}
                 style={{
                   background: "var(--fb-primary)",
-                  color: "#fff",
+                  color: "var(--fb-on-primary)",
                   border: "none",
                   borderRadius: 8,
                   padding: "5px 10px",
@@ -388,7 +388,7 @@ export function NotificationPanel({
                       style={{
                         marginTop: 8,
                         background: c,
-                        color: "#fff",
+                        color: "var(--fb-on-primary)",
                         border: "none",
                         borderRadius: 8,
                         padding: "6px 11px",
